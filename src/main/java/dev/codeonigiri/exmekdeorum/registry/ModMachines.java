@@ -157,6 +157,7 @@ public final class ModMachines {
         type.add(new AttributeMachineFamily(family));
         applyEmpoweredUpgrades(type);
         applyExtrasUpgrades(type);
+        applyAutoHammerUpgrade(type, family);
         type.add(new AttributeMachineFactory(factory));
         if (tier != null) {
             type.add(new AttributeMachineTier(tier));
@@ -215,6 +216,29 @@ public final class ModMachines {
                     .invoke(null, type, upgrades.toArray(new Upgrade[0]));
         } catch (ReflectiveOperationException e) {
             ExMekanismDeorum.LOGGER.warn("Failed to add Mekanism: Empowered upgrade support", e);
+        }
+    }
+
+    /**
+     * 自動ハンマーアップグレード ({@code AUTO_HAMMER}) はハンマー系の機械だけが受け付ける。
+     * 定数自体は {@code UpgradeAutoHammerMixin} が Mekanism の {@code Upgrade} enum に
+     * 追加したもの ({@code Upgrade.valueOf("AUTO_HAMMER")})。
+     */
+    private static void applyAutoHammerUpgrade(BlockType type, DeorumMachineFamily family) {
+        if (family != DeorumMachineFamily.HAMMER) {
+            return;
+        }
+        try {
+            Upgrade autoHammer = ModItems.autoHammerUpgrade();
+            Set<Upgrade> upgrades = new LinkedHashSet<>();
+            AttributeUpgradeSupport current = type.get(AttributeUpgradeSupport.class);
+            if (current != null) {
+                upgrades.addAll(current.supportedUpgrades());
+            }
+            upgrades.add(autoHammer);
+            type.add(AttributeUpgradeSupport.create(upgrades.toArray(new Upgrade[0])));
+        } catch (IllegalArgumentException e) {
+            ExMekanismDeorum.LOGGER.warn("Failed to add auto-hammer upgrade support", e);
         }
     }
 

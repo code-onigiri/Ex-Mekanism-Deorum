@@ -2,6 +2,7 @@ package dev.codeonigiri.exmekdeorum.tile;
 
 import java.util.Arrays;
 import mekanism.api.IContentsListener;
+import mekanism.api.Upgrade;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.core.BlockPos;
@@ -48,18 +49,18 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
 
     private static final int BASE_TICKS = 200;
     private static final String LANES_KEY = "deorum_hammer_lanes";
-    private static final String AUTO_HAMMER_KEY = "auto_hammer";
     /**
-     * Energy multiplier while the auto-hammering unit drives an empty hammer slot. Processing
-     * without a hammer is possible, so the unit's value is full speed without tool wear - paid for
-     * in energy instead.
+     * Energy multiplier while the auto-hammering upgrade drives an empty hammer slot. Processing
+     * without a hammer is possible, so the upgrade's value is full speed without tool wear - paid
+     * for in energy instead.
      */
     public static final int AUTO_HAMMER_ENERGY_MULTIPLIER = 4;
+    /** Constant injected into Mekanism's {@link Upgrade} enum by {@code UpgradeAutoHammerMixin}. */
+    private static final Upgrade AUTO_HAMMER = dev.codeonigiri.exmekdeorum.registry.ModItems.autoHammerUpgrade();
 
     private ItemStack[] laneInputs;
     private float[] laneProgress;
     private BasicInventorySlot hammerSlot;
-    private boolean autoHammer;
 
     public TileEntityDeorumHammer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
@@ -99,9 +100,9 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         boolean compressed = hammer.is(EItemTags.COMPRESSED_HAMMERS);
         float efficiency;
         if (hammer.isEmpty()) {
-            // Without a hammer the machine still runs, but slow; the auto-hammering unit buys the
-            // full base speed back at a higher energy cost.
-            efficiency = autoHammer ? 2.0F : 1.0F;
+            // Without a hammer the machine still runs, but slow; the auto-hammering upgrade buys
+            // the full base speed back at a higher energy cost.
+            efficiency = isAutoHammerInstalled() ? 2.0F : 1.0F;
         } else {
             efficiency = 2.0F + enchantLevel(hammer, Enchantments.EFFICIENCY, level) * 0.33F;
         }
@@ -257,7 +258,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     @Override
     protected long energyCost(int operations) {
         long usage = super.energyCost(operations);
-        if (autoHammer && hammerSlot != null && hammerSlot.isEmpty()) {
+        if (isAutoHammerInstalled() && hammerSlot != null && hammerSlot.isEmpty()) {
             usage *= AUTO_HAMMER_ENERGY_MULTIPLIER;
             long capacity = energyContainer.getMaxEnergy();
             if (capacity > 0) {
@@ -267,13 +268,12 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         return usage;
     }
 
+    /**
+     * The upgrade lives in the standard {@code TileComponentUpgrade} map, so it installs and
+     * uninstalls through the machine's upgrade tab and survives block breaks via the upgrade data.
+     */
     public boolean isAutoHammerInstalled() {
-        return autoHammer;
-    }
-
-    public void setAutoHammerInstalled(boolean installed) {
-        autoHammer = installed;
-        setChanged();
+        return getComponent().getUpgrades(AUTO_HAMMER) > 0;
     }
 
     private void damageHammer(ServerLevel level) {
@@ -305,7 +305,6 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     @Override
     public void saveAdditional(@NotNull CompoundTag nbt, @NotNull Provider provider) {
         super.saveAdditional(nbt, provider);
-        nbt.putBoolean(AUTO_HAMMER_KEY, autoHammer);
         ListTag lanes = new ListTag();
         for (int i = 0; i < laneInputs.length; i++) {
             CompoundTag lane = new CompoundTag();
@@ -321,7 +320,6 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     @Override
     public void loadAdditional(@NotNull CompoundTag nbt, @NotNull Provider provider) {
         super.loadAdditional(nbt, provider);
-        autoHammer = nbt.getBoolean(AUTO_HAMMER_KEY);
         ListTag lanes = nbt.getList(LANES_KEY, Tag.TAG_COMPOUND);
         for (int i = 0; i < laneInputs.length && i < lanes.size(); i++) {
             CompoundTag lane = lanes.getCompound(i);

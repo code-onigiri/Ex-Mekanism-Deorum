@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "dev.codeonigiri.exmekdeorum.mixin.DeorumMixinPlugin",
   "mixins": [
+    "UpgradeAutoHammerMixin",
     "TileEntityDeorumMachineMekEnergisticsMixin"
   ],
   "injectors": {
