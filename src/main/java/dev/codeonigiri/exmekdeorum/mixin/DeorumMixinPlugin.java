@@ -41,10 +41,12 @@ public final class DeorumMixinPlugin implements IMixinConfigPlugin {
 
     private static final String UPGRADE_MIXIN = "dev.codeonigiri.exmekdeorum.mixin.UpgradeAutoHammerMixin";
 
+    private static final String UPGRADE_UTILS_MIXIN = "dev.codeonigiri.exmekdeorum.mixin.UpgradeUtilsAutoHammerMixin";
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         // The Upgrade expansion targets Mekanism itself, which is a required dependency.
-        if (UPGRADE_MIXIN.equals(mixinClassName)) {
+        if (UPGRADE_MIXIN.equals(mixinClassName) || UPGRADE_UTILS_MIXIN.equals(mixinClassName)) {
             return true;
         }
         return MEKENERGISTICS_PRESENT;

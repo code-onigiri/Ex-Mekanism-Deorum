@@ -6,6 +6,7 @@
   "plugin": "dev.codeonigiri.exmekdeorum.mixin.DeorumMixinPlugin",
   "mixins": [
     "UpgradeAutoHammerMixin",
+    "UpgradeUtilsAutoHammerMixin",
     "TileEntityDeorumMachineMekEnergisticsMixin"
   ],
   "injectors": {
