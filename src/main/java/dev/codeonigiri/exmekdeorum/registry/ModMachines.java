@@ -108,7 +108,10 @@ public final class ModMachines {
             }
         }
         TAB = TABS.registerMain(new DeorumLangEntry("itemGroup.exmekdeorum"), ALL.get(0).getItemHolder(),
-                builder -> builder.displayItems((params, output) -> CreativeTabDeferredRegister.addToDisplay(BLOCKS, output)));
+                builder -> builder.displayItems((params, output) -> {
+                    CreativeTabDeferredRegister.addToDisplay(BLOCKS, output);
+                    output.accept(ModItems.AUTO_HAMMER_UNIT.get());
+                }));
     }
 
     private ModMachines() {

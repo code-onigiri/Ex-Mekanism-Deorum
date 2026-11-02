@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AHA",
+    "OSO",
+    "AGA"
+  ],
+  "key": {
+    "A": { "item": "mekanism:alloy_atomic" },
+    "H": { "item": "exdeorum:mechanical_hammer" },
+    "O": { "item": "mekanism:ingot_refined_obsidian" },
+    "S": { "item": "exdeorum:sculk_core" },
+    "G": { "item": "mekanism:ingot_refined_glowstone" }
+  },
+  "result": {
+    "id": "exmekdeorum:auto_hammer_unit",
+    "count": 1
+  }
+}

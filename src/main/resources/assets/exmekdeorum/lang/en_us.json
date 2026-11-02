@@ -270,5 +270,9 @@
   "block.exmekdeorum.infinite_multiversal_water_crucible_factory": "Infinite Multiversal Water Crucible Factory",
   "container.exmekdeorum.infinite_multiversal_water_crucible_factory": "Infinite Multiversal Water Crucible Factory",
   "description.infinite_multiversal_water_crucible_factory": "Infinite Multiversal-tier water crucible factory (parallel).",
-  "message.exmekdeorum.me_pattern_provider_installed": "ME Pattern Provider installed; connect the machine to an ME network to automate it."
+  "message.exmekdeorum.me_pattern_provider_installed": "ME Pattern Provider installed; connect the machine to an ME network to automate it.",
+  "item.exmekdeorum.auto_hammer_unit": "Auto-Hammering Unit",
+  "message.exmekdeorum.auto_hammer_installed": "Auto-hammering unit installed. The machine now runs at full speed without a hammer, at 4x energy cost.",
+  "message.exmekdeorum.auto_hammer_already_installed": "This machine already has an auto-hammering unit.",
+  "message.exmekdeorum.auto_hammer_wrong_machine": "The auto-hammering unit only fits hammer machines."
 }

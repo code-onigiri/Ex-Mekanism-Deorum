@@ -48,10 +48,18 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
 
     private static final int BASE_TICKS = 200;
     private static final String LANES_KEY = "deorum_hammer_lanes";
+    private static final String AUTO_HAMMER_KEY = "auto_hammer";
+    /**
+     * Energy multiplier while the auto-hammering unit drives an empty hammer slot. Processing
+     * without a hammer is possible, so the unit's value is full speed without tool wear - paid for
+     * in energy instead.
+     */
+    public static final int AUTO_HAMMER_ENERGY_MULTIPLIER = 4;
 
     private ItemStack[] laneInputs;
     private float[] laneProgress;
     private BasicInventorySlot hammerSlot;
+    private boolean autoHammer;
 
     public TileEntityDeorumHammer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
@@ -89,7 +97,14 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         RecipeCaches caches = getRecipeCaches();
         ItemStack hammer = hammerSlot.getStack();
         boolean compressed = hammer.is(EItemTags.COMPRESSED_HAMMERS);
-        float efficiency = hammer.isEmpty() ? 1.0F : 2.0F + enchantLevel(hammer, Enchantments.EFFICIENCY, level) * 0.33F;
+        float efficiency;
+        if (hammer.isEmpty()) {
+            // Without a hammer the machine still runs, but slow; the auto-hammering unit buys the
+            // full base speed back at a higher energy cost.
+            efficiency = autoHammer ? 2.0F : 1.0F;
+        } else {
+            efficiency = 2.0F + enchantLevel(hammer, Enchantments.EFFICIENCY, level) * 0.33F;
+        }
         float increment = efficiency * stackMultiplier() / ticksFor(BASE_TICKS);
 
         // Every running lane has claimed one item from the input slot; do not start more lanes than
@@ -235,6 +250,32 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         return running;
     }
 
+    /**
+     * Four times the energy while the auto-hammering unit replaces a missing hammer; capped at the
+     * internal buffer for the same reason as the base implementation.
+     */
+    @Override
+    protected long energyCost(int operations) {
+        long usage = super.energyCost(operations);
+        if (autoHammer && hammerSlot != null && hammerSlot.isEmpty()) {
+            usage *= AUTO_HAMMER_ENERGY_MULTIPLIER;
+            long capacity = energyContainer.getMaxEnergy();
+            if (capacity > 0) {
+                usage = Math.min(usage, capacity);
+            }
+        }
+        return usage;
+    }
+
+    public boolean isAutoHammerInstalled() {
+        return autoHammer;
+    }
+
+    public void setAutoHammerInstalled(boolean installed) {
+        autoHammer = installed;
+        setChanged();
+    }
+
     private void damageHammer(ServerLevel level) {
         ItemStack hammer = hammerSlot.getStack();
         if (!hammer.isEmpty() && hammer.isDamageableItem()) {
@@ -264,6 +305,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     @Override
     public void saveAdditional(@NotNull CompoundTag nbt, @NotNull Provider provider) {
         super.saveAdditional(nbt, provider);
+        nbt.putBoolean(AUTO_HAMMER_KEY, autoHammer);
         ListTag lanes = new ListTag();
         for (int i = 0; i < laneInputs.length; i++) {
             CompoundTag lane = new CompoundTag();
@@ -279,6 +321,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     @Override
     public void loadAdditional(@NotNull CompoundTag nbt, @NotNull Provider provider) {
         super.loadAdditional(nbt, provider);
+        autoHammer = nbt.getBoolean(AUTO_HAMMER_KEY);
         ListTag lanes = nbt.getList(LANES_KEY, Tag.TAG_COMPOUND);
         for (int i = 0; i < laneInputs.length && i < lanes.size(); i++) {
             CompoundTag lane = lanes.getCompound(i);

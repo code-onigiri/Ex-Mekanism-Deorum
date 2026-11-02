@@ -270,5 +270,9 @@
   "block.exmekdeorum.infinite_multiversal_water_crucible_factory": "インフィニット・多元水るつぼ工場",
   "container.exmekdeorum.infinite_multiversal_water_crucible_factory": "インフィニット・多元水るつぼ工場",
   "description.infinite_multiversal_water_crucible_factory": "インフィニット・多元ティアの水るつぼ工場（並列処理）。",
-  "message.exmekdeorum.me_pattern_provider_installed": "MEパターンプロバイダを装着しました。MEネットワークに接続すると自動化できます。"
+  "message.exmekdeorum.me_pattern_provider_installed": "MEパターンプロバイダを装着しました。MEネットワークに接続すると自動化できます。",
+  "item.exmekdeorum.auto_hammer_unit": "自動ハンマーユニット",
+  "message.exmekdeorum.auto_hammer_installed": "自動ハンマーユニットを装着しました。ハンマーなしで全速力で動作します（消費電力4倍）。",
+  "message.exmekdeorum.auto_hammer_already_installed": "この機械にはすでに自動ハンマーユニットが装着されています。",
+  "message.exmekdeorum.auto_hammer_wrong_machine": "自動ハンマーユニットはハンマー系の機械にのみ装着できます。"
 }

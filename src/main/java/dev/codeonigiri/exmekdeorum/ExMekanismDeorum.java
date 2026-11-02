@@ -1,6 +1,8 @@
 package dev.codeonigiri.exmekdeorum;
 
 import com.mojang.logging.LogUtils;
+import dev.codeonigiri.exmekdeorum.item.AutoHammerUnitHandler;
+import dev.codeonigiri.exmekdeorum.registry.ModItems;
 import dev.codeonigiri.exmekdeorum.registry.ModMachines;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -23,6 +25,8 @@ public final class ExMekanismDeorum {
 
     public ExMekanismDeorum(IEventBus modEventBus, ModContainer modContainer) {
         ModMachines.register(modEventBus);
+        ModItems.register(modEventBus);
+        AutoHammerUnitHandler.register();
         if (ModList.get().isLoaded("mekenergistics")) {
             try {
                 Class.forName("dev.codeonigiri.exmekdeorum.compat.MekEnergisticsCompat")
