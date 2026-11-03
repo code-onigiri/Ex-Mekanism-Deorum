@@ -297,13 +297,15 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     }
 
     /**
-     * 1 tick あたりの消費 FE。高速アップグレード (特に Mekanism: Empowered を併用) では
-     * 計算上の消費がマシンの内部バッファ容量を超えることがあり、その場合はバッファを
-     * 使い切るだけで一切動かなくなる。ここでバッファ容量を上限にして「動き続ける」側に
-     * 倒す (実効速度は容量で頭打ちになる)。
+     * 1 操作あたりの消費 FE (バッチ処理では 1 操作ごとに呼ばれる)。高速アップグレード
+     * (特に Mekanism: Empowered を併用) では計算上の消費がマシンの内部バッファ容量を
+     * 超えることがあり、その場合はバッファを使い切るだけで一切動かなくなる。ここで
+     * バッファ容量を上限にして「動き続ける」側に倒す (実効速度は容量で頭打ちになる)。
+     * STACK アップグレードは operationsPerTick の上限として処理個数を増やすだけなので、
+     * 1 操作あたりの電力には掛けない。
      */
     protected long energyCost(int operations) {
-        long usage = energyContainer.getEnergyPerTick() * Math.max(1, operations) * stackMultiplier();
+        long usage = energyContainer.getEnergyPerTick() * Math.max(1, operations);
         long capacity = energyContainer.getMaxEnergy();
         return capacity > 0 ? Math.min(usage, capacity) : usage;
     }
