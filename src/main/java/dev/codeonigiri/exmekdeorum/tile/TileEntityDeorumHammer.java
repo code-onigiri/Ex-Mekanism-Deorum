@@ -4,6 +4,7 @@ import java.util.Arrays;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.util.MekanismUtils;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -107,6 +108,10 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
             efficiency = 2.0F + enchantLevel(hammer, Enchantments.EFFICIENCY, level) * 0.33F;
         }
         float increment = efficiency * stackMultiplier() / ticksFor(BASE_TICKS);
+        // Vanilla Mekanism machines convert excess speed into multiple operations per tick
+        // (MekanismUtils.getOperationsPerTick); do the same here so speed upgrades scale
+        // throughput instead of only shortening the bar.
+        int operationsPerTick = Math.max(1, MekanismUtils.getOperationsPerTick(this, BASE_TICKS, 1));
 
         // Every running lane has claimed one item from the input slot; do not start more lanes than
         // there are items available. The item itself stays in the slot until a lane completes.
@@ -144,52 +149,45 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                 continue;
             }
 
-            if (!hasEnergy()) {
+            if (!hasEnergy(operationsPerTick)) {
                 break;
             }
             laneProgress[i] += increment;
-            useEnergy();
+            useEnergy(operationsPerTick);
             active = true;
             if (laneProgress[i] < 1.0F) {
                 continue;
             }
 
-            LootContext context = RecipeUtil.emptyLootContext(level);
-            int count = recipe.resultAmount.getInt(context);
-            boolean compressedRecipe = recipe instanceof CompressedHammerRecipe;
-            if (count > 0 && !lane.is(compressedRecipe ? EItemTags.COMPRESSED_HAMMER_FORTUNE_BLACKLIST : EItemTags.HAMMER_FORTUNE_BLACKLIST)) {
-                count += HammerLootModifier.calculateFortuneBonus(level.registryAccess(), hammer, context.getRandom(), count == 0);
-            }
-            ItemStack result;
-            if (compressedRecipe) {
-                // 圧縮ハンマーは圧縮段階を保つ: 9 個ぶんの結果を 1 個の圧縮アイテムにまとめる。
-                ItemStack compressedResult = compressedEquivalent(recipe.result);
-                if (!compressedResult.isEmpty() && count >= 9) {
-                    compressedResult.setCount(count / 9);
-                    result = compressedResult;
-                } else {
-                    result = count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
+            // The bar is full: run as many operations this tick as the speed upgrades buy
+            // (same conversion Mekanism uses for its factories). Stop early when the input
+            // runs dry or the output fills up; a full output keeps the bar full for a retry
+            // next tick instead of voiding the results.
+            int done = 0;
+            boolean stalled = false;
+            while (done < operationsPerTick) {
+                if (!matchesInput(lane) || recipeFor(caches, lane.getItem(), hammer) == null) {
+                    break;
                 }
-            } else {
-                result = count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
-            }
-            if (!result.isEmpty() && !canInsertResult(result)) {
-                // Retry next tick: keep the progress bar full and the input in the slot.
-                laneProgress[i] = 1.0F;
-                continue;
-            }
-            if (!matchesInput(lane)) {
-                laneInputs[i] = ItemStack.EMPTY;
-                laneProgress[i] = 0.0F;
-                claimed--;
-                continue;
-            }
-            // The operation finished: now consume the input item.
-            getInputStack().shrink(1);
-            if (!result.isEmpty()) {
+                ItemStack result = rollResult(recipe, level, lane, hammer);
+                if (!result.isEmpty() && !canInsertResult(result)) {
+                    // Retry next tick: keep the progress bar full and the input claimed.
+                    laneProgress[i] = 1.0F;
+                    stalled = true;
+                    break;
+                }
+                // The operation finished: now consume the input item.
+                getInputStack().shrink(1);
                 insertResult(result);
+                damageHammer(level);
+                done++;
+                if (getInputStack().isEmpty()) {
+                    break;
+                }
             }
-            damageHammer(level);
+            if (stalled) {
+                continue;
+            }
             laneInputs[i] = ItemStack.EMPTY;
             laneProgress[i] = 0.0F;
             claimed--;
@@ -199,6 +197,29 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
             progress = averageProgress();
         }
         return active;
+    }
+
+    /**
+     * Rolls one hammer operation's output, including the compressed-hammer merging and the
+     * fortune bonus, so batched operations reuse the exact same drop logic.
+     */
+    private ItemStack rollResult(HammerRecipe recipe, ServerLevel level, ItemStack lane, ItemStack hammer) {
+        LootContext context = RecipeUtil.emptyLootContext(level);
+        int count = recipe.resultAmount.getInt(context);
+        boolean compressedRecipe = recipe instanceof CompressedHammerRecipe;
+        if (count > 0 && !lane.is(compressedRecipe ? EItemTags.COMPRESSED_HAMMER_FORTUNE_BLACKLIST : EItemTags.HAMMER_FORTUNE_BLACKLIST)) {
+            count += HammerLootModifier.calculateFortuneBonus(level.registryAccess(), hammer, context.getRandom(), count == 0);
+        }
+        if (compressedRecipe) {
+            // 圧縮ハンマーは圧縮段階を保つ: 9 個ぶんの結果を 1 個の圧縮アイテムにまとめる。
+            ItemStack compressedResult = compressedEquivalent(recipe.result);
+            if (!compressedResult.isEmpty() && count >= 9) {
+                compressedResult.setCount(count / 9);
+                return compressedResult;
+            }
+            return count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
+        }
+        return count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
     }
 
     /**
