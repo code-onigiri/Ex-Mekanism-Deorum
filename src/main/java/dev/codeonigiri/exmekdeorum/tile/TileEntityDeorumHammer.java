@@ -107,11 +107,12 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         } else {
             efficiency = 2.0F + enchantLevel(hammer, Enchantments.EFFICIENCY, level) * 0.33F;
         }
-        float increment = efficiency * stackMultiplier() / ticksFor(BASE_TICKS);
+        float increment = efficiency / ticksFor(BASE_TICKS);
         // Vanilla Mekanism machines convert excess speed into multiple operations per tick
-        // (MekanismUtils.getOperationsPerTick); do the same here so speed upgrades scale
-        // throughput instead of only shortening the bar.
-        int operationsPerTick = Math.max(1, MekanismUtils.getOperationsPerTick(this, BASE_TICKS, 1));
+        // (MekanismUtils.getOperationsPerTick). Mekanism Extras' STACK upgrade raises the max
+        // operation count to 2^level, letting speed convert into larger batches; mirror that
+        // so Speed + Empowered Speed upgrades scale throughput instead of only shortening the bar.
+        int operationsPerTick = Math.max(1, MekanismUtils.getOperationsPerTick(this, BASE_TICKS, stackMultiplier()));
 
         // Every running lane has claimed one item from the input slot; do not start more lanes than
         // there are items available. The item itself stays in the slot until a lane completes.
@@ -149,23 +150,26 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                 continue;
             }
 
-            if (!hasEnergy(operationsPerTick)) {
+            if (!hasEnergy(1)) {
                 break;
             }
             laneProgress[i] += increment;
-            useEnergy(operationsPerTick);
+            useEnergy(1);
             active = true;
             if (laneProgress[i] < 1.0F) {
                 continue;
             }
 
             // The bar is full: run as many operations this tick as the speed upgrades buy
-            // (same conversion Mekanism uses for its factories). Stop early when the input
-            // runs dry or the output fills up; a full output keeps the bar full for a retry
+            // (same conversion Mekanism uses for its factories). Stop early when energy,
+            // input or output space runs out; a full output keeps the bar full for a retry
             // next tick instead of voiding the results.
             int done = 0;
             boolean stalled = false;
             while (done < operationsPerTick) {
+                if (!hasEnergy(1)) {
+                    break;
+                }
                 if (!matchesInput(lane) || recipeFor(caches, lane.getItem(), hammer) == null) {
                     break;
                 }
@@ -176,7 +180,8 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                     stalled = true;
                     break;
                 }
-                // The operation finished: now consume the input item.
+                // The operation finished: consume the input item and pay for this operation.
+                useEnergy(1);
                 getInputStack().shrink(1);
                 insertResult(result);
                 damageHammer(level);
