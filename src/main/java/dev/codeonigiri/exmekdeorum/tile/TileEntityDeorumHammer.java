@@ -248,8 +248,16 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     /**
      * Prefers the compressed recipe when a compressed hammer is installed, but falls back to the
      * normal recipe so a compressed hammer still works like an ordinary hammer on ordinary blocks.
+     * The auto-hammering upgrade counts as a compressed hammer for recipe selection while the
+     * hammer slot is empty, so compressed blocks stay processable without any hammer item.
      */
-    private static HammerRecipe recipeFor(RecipeCaches caches, Item item, ItemStack hammer) {
+    private HammerRecipe recipeFor(RecipeCaches caches, Item item, ItemStack hammer) {
+        if (hammer.isEmpty() && isAutoHammerInstalled()) {
+            HammerRecipe compressed = caches.getCompressedHammerRecipe(item);
+            if (compressed != null) {
+                return compressed;
+            }
+        }
         if (hammer.is(EItemTags.COMPRESSED_HAMMERS)) {
             HammerRecipe compressed = caches.getCompressedHammerRecipe(item);
             if (compressed != null) {
