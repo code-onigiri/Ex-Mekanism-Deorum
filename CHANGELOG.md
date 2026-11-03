@@ -6,18 +6,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Added
-
-- Verified and documented the Mek Energistics ME upgrade path: every machine accepts the
-  ME Pattern Provider, ME Passive Crafting and ME Output Interface upgrades and becomes an
-  ME-network-connected pattern automation host once one is installed.
-
 ### Changed
 
 - Simplified the development setup: `flake.nix` only provides JDK 21, Gradle and the client
   native libraries, and `build.gradle` resolves every mod from CurseForge Maven. The pinned
   jar machinery (`mods.nix`, `-PuseMavenDeps` and `-PnoAddons`) is gone;
   all optional mods load in development by default.
+
+## [0.2.2] - 2026-11-03
+
+### Added
+
+- **ME Factory Installer support**: shift-right-clicking a machine with Mek Energistics'
+  ME Factory Installer installs the ME Pattern Provider card on the spot (official SPI,
+  sound and action-bar confirmation; the installer is consumed).
+- **Auto-hammering upgrade**: a new Mekanism upgrade card for hammer machines. While it is
+  installed, the machine runs without any hammer item at full base speed (2× the unequipped
+  rate) at 4× the energy cost, and can also process compressed blocks (same recipes as a
+  compressed hammer, output stays compressed). Crafted from atomic alloys around a mechanical
+  hammer with a sculk core and refined obsidian/glowstone ingots.
+- Verified and documented the Mek Energistics ME upgrade path: every machine accepts the
+  ME Pattern Provider, ME Passive Crafting and ME Output Interface upgrades and becomes an
+  ME-network-connected pattern automation host once one is installed.
+
+### Fixed
+
+- The STACK upgrade's energy multiplier was applied twice (once to the per-operation cost and
+  once through the batch size), which froze machines at high levels; STACK now only raises the
+  number of items processed per batch, exactly like Mekanism Extras' own factories.
+- The auto-hammering upgrade could not process compressed blocks because compressed-hammer
+  recipes were only selected when a compressed hammer item was installed.
 
 ## [0.2.1] - 2026-11-03
 
