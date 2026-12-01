@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-02
+
 ### Changed
 
 - Simplified the development setup: `flake.nix` only provides JDK 21, Gradle and the client
