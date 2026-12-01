@@ -1,7 +1,7 @@
 package dev.codeonigiri.exmekdeorum.machine;
 
+import dev.codeonigiri.exmekdeorum.util.Mods;
 import java.util.Locale;
-import net.minecraftforge.fml.ModList;
 
 /**
  * Factory tiers.
@@ -105,7 +105,7 @@ public enum MachineTier {
         if (!isAddonTier()) {
             return true;
         }
-        return isModLoaded(requiredModId());
+        return Mods.isLoaded(requiredModId());
     }
 
     /**
@@ -132,45 +132,37 @@ public enum MachineTier {
      * parallel counts, so chaining one ladder keeps the installer path unambiguous).</p>
      */
     public MachineTier next() {
-        MachineTier next = switch (this) {
-            case BASIC -> ADVANCED;
-            case ADVANCED -> ELITE;
-            case ELITE -> ULTIMATE;
-            case ULTIMATE -> firstInstalledAddonTier();
-            case OVERCLOCKED -> QUANTUM;
-            case QUANTUM -> DENSE;
-            case DENSE -> MULTIVERSAL;
-            case MULTIVERSAL -> CREATIVE;
-            case CREATIVE -> null;
-            case ABSOLUTE -> SUPREME;
-            case SUPREME -> COSMIC;
-            case COSMIC -> INFINITE;
-            case INFINITE -> null;
-            case ABSOLUTE_OVERCLOCKED -> SUPREME_QUANTUM;
-            case SUPREME_QUANTUM -> COSMIC_DENSE;
-            case COSMIC_DENSE -> INFINITE_MULTIVERSAL;
-            case INFINITE_MULTIVERSAL -> null;
-        };
+        MachineTier next =
+                switch (this) {
+                    case BASIC -> ADVANCED;
+                    case ADVANCED -> ELITE;
+                    case ELITE -> ULTIMATE;
+                    case ULTIMATE -> firstInstalledAddonTier();
+                    case OVERCLOCKED -> QUANTUM;
+                    case QUANTUM -> DENSE;
+                    case DENSE -> MULTIVERSAL;
+                    case MULTIVERSAL -> CREATIVE;
+                    case CREATIVE -> null;
+                    case ABSOLUTE -> SUPREME;
+                    case SUPREME -> COSMIC;
+                    case COSMIC -> INFINITE;
+                    case INFINITE -> null;
+                    case ABSOLUTE_OVERCLOCKED -> SUPREME_QUANTUM;
+                    case SUPREME_QUANTUM -> COSMIC_DENSE;
+                    case COSMIC_DENSE -> INFINITE_MULTIVERSAL;
+                    case INFINITE_MULTIVERSAL -> null;
+                };
         return next != null && next.isAvailable() ? next : null;
     }
 
     private static MachineTier firstInstalledAddonTier() {
-        if (isModLoaded("evolvedmekanism")) {
+        if (Mods.isLoaded("evolvedmekanism")) {
             return OVERCLOCKED;
         }
-        if (isModLoaded("mekanism_extras")) {
+        if (Mods.isLoaded("mekanism_extras")) {
             return ABSOLUTE;
         }
         return null;
-    }
-
-    private static boolean isModLoaded(String modId) {
-        try {
-            return ModList.get().isLoaded(modId);
-        } catch (RuntimeException e) {
-            // ModList is not ready (e.g. unit tests) - treat as absent.
-            return false;
-        }
     }
 
     public String getSerializedName() {

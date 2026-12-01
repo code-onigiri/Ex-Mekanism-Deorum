@@ -24,17 +24,19 @@ public final class DeorumJeiRecipeTypes {
     public static final RecipeType<HammerRecipe> COMPRESSED_HAMMER = create("compressed_hammer", HammerRecipe.class);
     public static final RecipeType<XeiSieveRecipe> SIEVE = create("sieve", XeiSieveRecipe.class);
     public static final RecipeType<XeiSieveRecipe> COMPRESSED_SIEVE = create("compressed_sieve", XeiSieveRecipe.class);
-    public static final RecipeType<BarrelCompostRecipe> BARREL_COMPOST = create("barrel_compost", BarrelCompostRecipe.class);
-    public static final RecipeType<BarrelMixingRecipe> BARREL_MIXING = create("barrel_mixing", BarrelMixingRecipe.class);
-    public static final RecipeType<BarrelFluidMixingRecipe> BARREL_FLUID_MIXING = create("barrel_fluid_mixing", BarrelFluidMixingRecipe.class);
+    public static final RecipeType<BarrelCompostRecipe> BARREL_COMPOST =
+            create("barrel_compost", BarrelCompostRecipe.class);
+    public static final RecipeType<BarrelMixingRecipe> BARREL_MIXING =
+            create("barrel_mixing", BarrelMixingRecipe.class);
+    public static final RecipeType<BarrelFluidMixingRecipe> BARREL_FLUID_MIXING =
+            create("barrel_fluid_mixing", BarrelFluidMixingRecipe.class);
     public static final RecipeType<CrucibleRecipe> LAVA_CRUCIBLE = create("lava_crucible", CrucibleRecipe.class);
     public static final RecipeType<CrucibleRecipe> WATER_CRUCIBLE = create("water_crucible", CrucibleRecipe.class);
     // The heat-source page uses a package-private recipe class in Ex Deorum; only the UID matters
     // for recipe lookups, so Recipe.class is a safe stand-in.
     public static final RecipeType<Recipe> CRUCIBLE_HEAT_SOURCES = create("crucible_heat_sources", Recipe.class);
 
-    private DeorumJeiRecipeTypes() {
-    }
+    private DeorumJeiRecipeTypes() {}
 
     private static <T> RecipeType<T> create(String path, Class<? extends T> recipeClass) {
         return RecipeType.create(EXDEORUM, path, recipeClass);

@@ -16,14 +16,13 @@ import net.minecraftforge.eventbus.api.IEventBus;
  */
 public final class ModContainers {
 
-    public static final ContainerTypeDeferredRegister CONTAINERS = new ContainerTypeDeferredRegister(ExMekanismDeorum.MOD_ID);
+    public static final ContainerTypeDeferredRegister CONTAINERS =
+            new ContainerTypeDeferredRegister(ExMekanismDeorum.MOD_ID);
 
     public static final ContainerTypeRegistryObject<DeorumMachineContainer> DEORUM_MACHINE =
-            CONTAINERS.register("deorum_machine", TileEntityDeorumMachine.class,
-                    DeorumMachineContainer::new);
+            CONTAINERS.register("deorum_machine", TileEntityDeorumMachine.class, DeorumMachineContainer::new);
 
-    private ModContainers() {
-    }
+    private ModContainers() {}
 
     public static void register(IEventBus modBus) {
         CONTAINERS.register(modBus);

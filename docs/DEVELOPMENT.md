@@ -24,7 +24,8 @@ Nix 側で jar を固定する必要はありません。
 
 ```console
 $ nix develop
-$ gradle build        # build/libs/exmekdeorum-<version>.jar
+$ gradle spotlessApply # ソースを palantir-java-format で整形・import 整理
+$ gradle build        # build/libs/exmekdeorum-<version>.jar (整形崩れを spotlessCheck が検出)
 $ gradle runClient    # Minecraft クライアント (dev プロファイル)
 $ gradle runServer    # 専用サーバー (--nogui, run/ を使用)
 $ gradle runData      # データ生成 (src/generated/resources)

@@ -7,17 +7,16 @@ import mekanism.api.providers.IBlockProvider;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootContext;
 import org.jetbrains.annotations.NotNull;
@@ -49,6 +48,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     private float[] laneProgress;
     /** Rolled results of lanes that finished but could not insert yet (output blocked). */
     private ItemStack[][] laneResults;
+
     private boolean[] laneFinished;
     private DeorumAuxSlot hammerSlot;
 
@@ -66,7 +66,10 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         super.initInventory(helper, listener);
         hammerSlot = helper.addSlot(DeorumAuxSlot.at(
-                stack -> stack.is(EItemTags.HAMMERS) || stack.is(EItemTags.COMPRESSED_HAMMERS), listener, AUX_X, AUX_Y));
+                stack -> stack.is(EItemTags.HAMMERS) || stack.is(EItemTags.COMPRESSED_HAMMERS),
+                listener,
+                AUX_X,
+                AUX_Y));
     }
 
     @Override
@@ -81,14 +84,17 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         // Accept anything either hammer type can process, independent of which hammer happens to be
         // installed right now: the player may insert the blocks before the hammer. A lane only starts
         // once a recipe matches the currently installed hammer.
-        return RecipeUtil.getHammerRecipe(stack.getItem()) != null || RecipeUtil.getCompressedHammerRecipe(stack.getItem()) != null;
+        return RecipeUtil.getHammerRecipe(stack.getItem()) != null
+                || RecipeUtil.getCompressedHammerRecipe(stack.getItem()) != null;
     }
 
     @Override
     protected boolean tickMachine(ServerLevel level) {
         ItemStack hammer = hammerSlot.getStack();
         boolean compressed = hammer.is(EItemTags.COMPRESSED_HAMMERS);
-        float efficiency = hammer.isEmpty() ? 1.0F : 2.0F + EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, hammer) * 0.33F;
+        float efficiency = hammer.isEmpty()
+                ? 1.0F
+                : 2.0F + EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, hammer) * 0.33F;
         float increment = efficiency * stackMultiplier() / ticksFor(BASE_TICKS);
 
         // Every running lane has claimed one item from the input slot; do not start more lanes than
@@ -181,16 +187,16 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
             ItemStack compressedResult = compressedEquivalent(plain);
             if (!compressedResult.isEmpty()) {
                 if (count < 9) {
-                    return new ItemStack[]{plain};
+                    return new ItemStack[] {plain};
                 }
                 compressedResult.setCount(count / 9);
                 int remainder = count % 9;
                 return remainder == 0
-                        ? new ItemStack[]{compressedResult}
-                        : new ItemStack[]{compressedResult, hammerResult(recipe, remainder)};
+                        ? new ItemStack[] {compressedResult}
+                        : new ItemStack[] {compressedResult, hammerResult(recipe, remainder)};
             }
         }
-        return new ItemStack[]{plain};
+        return new ItemStack[] {plain};
     }
 
     private static ItemStack hammerResult(HammerRecipe recipe, int count) {

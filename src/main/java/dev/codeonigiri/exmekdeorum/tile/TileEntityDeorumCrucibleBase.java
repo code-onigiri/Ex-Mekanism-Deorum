@@ -1,5 +1,6 @@
 package dev.codeonigiri.exmekdeorum.tile;
 
+import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Action;
@@ -12,12 +13,10 @@ import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
 import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
@@ -47,6 +46,7 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
      * Input + energy form one group whose vertical centre is on the progress bar line.
      */
     private static final int CRUCIBLE_INPUT_X = 64;
+
     private static final int CRUCIBLE_INPUT_Y = 31;
 
     /** Progress of the item currently being melted, 0..1. */
@@ -66,9 +66,11 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         inputSlots = new ArrayList<>(1);
         outputSlots = new ArrayList<>(0);
-        inputSlots.add(helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, CRUCIBLE_INPUT_X, CRUCIBLE_INPUT_Y, inputLimit())));
+        inputSlots.add(helper.addSlot(
+                DeorumInputSlot.at(this::isValidInput, listener, CRUCIBLE_INPUT_X, CRUCIBLE_INPUT_Y, inputLimit())));
         // Energy sits directly under the single input slot.
-        energySlot = helper.addSlot(EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, CRUCIBLE_INPUT_X, CRUCIBLE_INPUT_Y + 18));
+        energySlot = helper.addSlot(EnergyInventorySlot.fillOrConvert(
+                energyContainer, this::getLevel, listener, CRUCIBLE_INPUT_X, CRUCIBLE_INPUT_Y + 18));
     }
 
     /**
@@ -89,19 +91,19 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
         return factory && tier != null ? tier.getMeltMultiplier() : 1;
     }
 
-    public int getTankCapacity() {
+    private int getTankCapacity() {
         return BASE_TANK_CAPACITY * meltMultiplier();
-    }
-
-    public float getMeltProgress() {
-        return meltProgress;
     }
 
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         // Reject external filling; the machine only outputs the fluid it melts.
-        tank = BasicFluidTank.create(getTankCapacity(), ConstantPredicates.alwaysTrueBi(),
-                ConstantPredicates.notExternal(), ConstantPredicates.alwaysTrue(), listener);
+        tank = BasicFluidTank.create(
+                getTankCapacity(),
+                ConstantPredicates.alwaysTrueBi(),
+                ConstantPredicates.notExternal(),
+                ConstantPredicates.alwaysTrue(),
+                listener);
         setFluidTanks(List.of(tank));
         FluidTankHelper helper = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
         helper.addTank(tank);

@@ -1,5 +1,6 @@
 package dev.codeonigiri.exmekdeorum.tile;
 
+import dev.codeonigiri.exmekdeorum.compat.StackUpgrade;
 import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFactory;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFamily;
@@ -38,15 +39,12 @@ import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.upgrade.IUpgradeData;
-import mekanism.common.util.EnumUtils;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,6 +74,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
 
     @Nullable
     protected MachineTier tier;
+
     protected DeorumMachineFamily family;
     protected boolean factory;
 
@@ -91,6 +90,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     // constructor calls before this class's field initialisers would run (an initializer here
     // would silently wipe the tanks for barrel/crucible machines).
     protected List<BasicFluidTank> fluidTanks;
+
     @Nullable
     protected BasicFluidTank tank;
 
@@ -131,7 +131,8 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         if (fluidTanks.size() == 1) {
             info = configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), RelativeSide.RIGHT);
         } else {
-            info = configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), fluidTanks.get(1), RelativeSide.RIGHT);
+            info = configComponent.setupIOConfig(
+                    TransmissionType.FLUID, fluidTanks.get(0), fluidTanks.get(1), RelativeSide.RIGHT);
         }
         if (info != null) {
             info.fill(DataType.INPUT_OUTPUT);
@@ -152,12 +153,16 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         AttributeMachineTier tierAttribute = Attribute.get(getBlockType(), AttributeMachineTier.class);
         tier = tierAttribute == null ? null : tierAttribute.tier();
         AttributeMachineFamily familyAttribute = Attribute.get(getBlockType(), AttributeMachineFamily.class);
-        family = Objects.requireNonNull(familyAttribute, "Missing machine family attribute").family();
+        family = Objects.requireNonNull(familyAttribute, "Missing machine family attribute")
+                .family();
         AttributeMachineFactory factoryAttribute = Attribute.get(getBlockType(), AttributeMachineFactory.class);
         factory = factoryAttribute != null && factoryAttribute.factory();
-        configComponent = new TileComponentConfig(this, family.isFluidMachine()
-                ? new TransmissionType[]{TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID}
-                : new TransmissionType[]{TransmissionType.ITEM, TransmissionType.ENERGY});
+        configComponent = new TileComponentConfig(
+                this,
+                family.isFluidMachine()
+                        ? new TransmissionType[] {TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID
+                        }
+                        : new TransmissionType[] {TransmissionType.ITEM, TransmissionType.ENERGY});
     }
 
     @Override
@@ -188,12 +193,14 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         inputSlots = new ArrayList<>(1);
         outputSlots = new ArrayList<>(OUTPUT_SLOTS);
-        inputSlots.add(helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_X, INPUT_Y, inputLimit())));
+        inputSlots.add(
+                helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_X, INPUT_Y, inputLimit())));
         for (int i = 0; i < OUTPUT_SLOTS; i++) {
-            outputSlots.add(helper.addSlot(OutputInventorySlot.at(listener,
-                    OUTPUT_X + (i % OUTPUT_COLUMNS) * 18, OUTPUT_Y + (i / OUTPUT_COLUMNS) * 18)));
+            outputSlots.add(helper.addSlot(OutputInventorySlot.at(
+                    listener, OUTPUT_X + (i % OUTPUT_COLUMNS) * 18, OUTPUT_Y + (i / OUTPUT_COLUMNS) * 18)));
         }
-        energySlot = helper.addSlot(EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
+        energySlot = helper.addSlot(
+                EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
     }
 
     @Override
@@ -245,7 +252,9 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
 
     protected boolean hasEnergy(int operations) {
         FloatingLong usage = energyCost(operations);
-        return energyContainer.extract(usage, Action.SIMULATE, AutomationType.INTERNAL).equals(usage);
+        return energyContainer
+                .extract(usage, Action.SIMULATE, AutomationType.INTERNAL)
+                .equals(usage);
     }
 
     /**
@@ -255,7 +264,10 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
      * 倒す (実効速度は容量で頭打ちになる)。
      */
     protected FloatingLong energyCost(int operations) {
-        FloatingLong usage = energyContainer.getEnergyPerTick().multiply(Math.max(1, operations)).multiply(stackMultiplier());
+        FloatingLong usage = energyContainer
+                .getEnergyPerTick()
+                .multiply(Math.max(1, operations))
+                .multiply(stackMultiplier());
         FloatingLong capacity = energyContainer.getMaxEnergy();
         return capacity.greaterThan(FloatingLong.ZERO) ? usage.min(capacity) : usage;
     }
@@ -265,36 +277,12 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
      * MOD が無い、またはアップグレードが入っていなければ 1。
      */
     protected int stackMultiplier() {
-        Upgrade stack = extraStackUpgrade();
+        Upgrade stack = StackUpgrade.get();
         if (stack == null) {
             return 1;
         }
         int level = getComponent().getUpgrades(stack);
         return level <= 0 ? 1 : 1 << Math.min(level, 10);
-    }
-
-    private static java.lang.reflect.Field EXTRA_STACK_FIELD;
-    private static boolean extraStackResolved;
-
-    private static Upgrade extraStackUpgrade() {
-        if (!extraStackResolved) {
-            extraStackResolved = true;
-            if (ModList.get().isLoaded("mekanism_extras")) {
-                try {
-                    EXTRA_STACK_FIELD = Class.forName("com.jerry.mekextras.api.ExtraUpgrade").getField("STACK");
-                } catch (ReflectiveOperationException ignored) {
-                    EXTRA_STACK_FIELD = null;
-                }
-            }
-        }
-        if (EXTRA_STACK_FIELD == null) {
-            return null;
-        }
-        try {
-            return (Upgrade) EXTRA_STACK_FIELD.get(null);
-        } catch (IllegalAccessException e) {
-            return null;
-        }
     }
 
     protected void useEnergy() {
@@ -418,11 +406,6 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         return energyContainer;
     }
 
-    @Nullable
-    public BasicFluidTank getTank() {
-        return tank;
-    }
-
     /**
      * Slot treated as a persistent (tool/catalyst) input by recipe-automation integrations.
      * Only the hammer and sieve have one; families without an auxiliary slot return {@code null}.
@@ -441,7 +424,9 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
 
     /** Input tanks for recipe automation: the barrel's fill tank, empty for everything else. */
     public List<IExtendedFluidTank> getAutomationFluidInputs() {
-        return family == DeorumMachineFamily.BARREL && fluidTanks.size() > 1 ? List.of(fluidTanks.get(0)) : List.of();
+        // The barrel is the only machine with a dedicated input tank (first of two); crucibles
+        // own a single output tank and hammer / sieve have no tanks at all.
+        return fluidTanks.size() > 1 ? List.of(fluidTanks.get(0)) : List.of();
     }
 
     /** Output tanks: barrel drain tank, or the single crucible tank. */
@@ -486,17 +471,8 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         this.progress = progress;
     }
 
-    @Nullable
-    public MachineTier getTier() {
-        return tier;
-    }
-
     public DeorumMachineFamily getFamily() {
         return family;
-    }
-
-    public boolean isFactory() {
-        return factory;
     }
 
     @Override

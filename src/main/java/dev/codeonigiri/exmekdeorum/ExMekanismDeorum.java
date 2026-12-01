@@ -23,6 +23,8 @@ public final class ExMekanismDeorum {
     public ExMekanismDeorum() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModMachines.register(modEventBus);
-        LOGGER.info("Ex Mekanism Deorum loaded; registered {} machine blocks.", ModMachines.getBlockIds().size());
+        LOGGER.info(
+                "Ex Mekanism Deorum loaded; registered {} machine blocks.",
+                ModMachines.getBlockIds().size());
     }
 }

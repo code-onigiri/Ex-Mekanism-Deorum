@@ -1,12 +1,12 @@
 # Ex Mekanism Deorum — 1.20.1 backport notes
 
-Branch: `backport/1.20.1` (pushed to origin 2026-11-10; never tagged).
+Branch: `backport/1.20.1` (pushed to origin 2026-11-10; tagged `v0.2.5-mc1.20.1` on 2026-12-02).
 Target: Minecraft 1.20.1 / Forge 47.2.0 / Java 17 / ForgeGradle 6, official mappings.
 Source: NeoForge 1.21.1 / Java 21.
 
-Verification in this environment is **static only** — the Gradle daemon is broken in
-this VM (known issue), so no `gradle build` was run. Build verification happens on
-GitHub Actions (workflow now also triggers on `backport/1.20.1`).
+Verification now runs locally as well: `gradle clean build` (JDK 17 / Gradle 8.14.6)
+passes, and a dedicated server boots in the base-only dev classpath. GitHub Actions
+(workflow also triggers on `backport/1.20.1`) is still the Gradle 8.8 build gate.
 
 ## Phase 1 — build system, metadata, CI
 
@@ -25,7 +25,7 @@ GitHub Actions (workflow now also triggers on `backport/1.20.1`).
     `forge_version_range=[47,)`, `loader_version_range=[47,)`.
   - `exdeorum_version_range=[1.53,)` (Ex Deorum 1.20.1 line),
     `mekanism_version_range=[10.4.16,)`.
-  - `mod_version` stays `0.2.3`.
+  - `mod_version` was `0.2.3` at the start of the backport (now `0.2.5`).
 - `settings.gradle`: plugin repository switched from NeoForged maven to
   `https://maven.minecraftforge.net/`.
 - `META-INF/neoforge.mods.toml` → `META-INF/mods.toml` (git rename).
@@ -178,12 +178,29 @@ explanatory JEI Javadoc that documents the removal), or `data/exmekdeorum/loot_t
 `neoforge.mods.toml` remains only in `CHANGELOG.md` (historical release notes)
 and in this notes file.
 
-## Outstanding uncertainties (static-only verification)
+## Phase 6 — 0.2.5 backport (2026-12-02)
 
-- **Gradle could not be run in this VM**, and no dependency jars were present in
-  a resolvable cache, so the Ex Deorum 1.20.1 API was adapted from the documented
-  1.20.1 shape and not verified with `javap`. CI then verified it: build green
-  on run 42644904854 after three fix rounds (see "CI fixes" below), so the
+- Ported the 1.21.1 cleanup to the Forge tree: `util/Mods`,
+  `compat/StackUpgrade`, the single `ModMachines` registration switch, and the
+  removal of dead accessors.
+- Ported the idle-energy fix to the sieve. The 1.20.1 hammer already keeps its
+  rolled result with the lane (0.2.3), so it did not need the 1.21 batching fix.
+- Added Spotless 7.2.1 with `palantirJavaFormat()` and ran `spotlessApply` over
+  `src/main/java`; `gradle build` now enforces the format.
+- Bumped `mod_version` to `0.2.5`, added the missing 0.2.4 and 0.2.5 changelog
+  sections, and updated the README version rows.
+- Verified `gradle clean build` and a base-only dedicated server boot (25 blocks
+  registered, clean stop). The full addon dev classpath currently fails before
+  mod loading because the pinned AE2 and Evolved Mekanism jars target a newer
+  Forge patch and their mixins reject 47.2.0; this is a dev-runtime mismatch,
+  not a failure in this mod.
+
+## Outstanding uncertainties
+
+- **The initial phase was static-only** (Gradle could not run in this VM at the
+  time), so the Ex Deorum 1.20.1 API was adapted from the documented shape. CI
+  then verified it: build green on run 42644904854 after three fix rounds (see
+  "CI fixes" below), and the 0.2.5 backport also builds locally, so the
   `RecipeUtil` helper names, the barrel/fluid recipe record component names
   (`fluidAmount`, `baseFluidAmount`, `consumesAdditive`, `catalyst`,
   `byproducts`, `duration`, `result`, `resultFluid`), `getResultNbt()`,
@@ -198,8 +215,8 @@ and in this notes file.
 - Empowered 1.20.1 may declare an additional "MekMM" runtime dependency; it
   affects dev runs only, not compilation.
 - All work is committed on `backport/1.20.1` only; the branch is pushed to
-  origin (CI green, run 42644904854), nothing is tagged, and `main` was not
-  touched.
+  origin and released as `v0.2.5-mc1.20.1`, and `main` (the 1.21.1 line) was not
+  touched by the backport.
 
 ## CI fixes (after first push)
 

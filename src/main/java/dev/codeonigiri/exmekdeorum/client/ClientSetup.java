@@ -14,11 +14,11 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = ExMekanismDeorum.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
 
-    private ClientSetup() {
-    }
+    private ClientSetup() {}
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ClientRegistrationUtil.registerScreen(ModContainers.DEORUM_MACHINE, GuiDeorumMachine::new));
+        event.enqueueWork(
+                () -> ClientRegistrationUtil.registerScreen(ModContainers.DEORUM_MACHINE, GuiDeorumMachine::new));
     }
 }

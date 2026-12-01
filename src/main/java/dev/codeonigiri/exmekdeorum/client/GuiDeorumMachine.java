@@ -54,6 +54,7 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
 
     /** Full size of the rendered window. */
     public static final int WIDTH = 200;
+
     public static final int HEIGHT = 188;
 
     /** Player inventory label; the inventory rows start 10 pixels lower. */
@@ -63,12 +64,14 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
 
     /** Energy bar: 8 px wide, 54 px tall, flush with the inner right border. */
     public static final int POWER_X = 184;
+
     public static final int POWER_Y = 18;
     public static final int POWER_HEIGHT = 54;
     /** Compact machines (hammer / sieve) keep the progress bar under the input column. */
     public static final int PROGRESS_X = 30;
     /** Barrel / crucible centre the progress bar inside the machine area (inventory-aware: 8..192). */
     public static final int PROGRESS_CENTER_X = 88;
+
     public static final int PROGRESS_Y = 76;
     /** Progress bar is vertically centred in the machine area on barrel / crucible. */
     public static final int PROGRESS_CENTER_Y = 44;
@@ -78,6 +81,7 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
     public static final int GAUGE_RIGHT_X = 121;
     /** Gauges are vertically centred on the same line as the progress bar. */
     public static final int GAUGE_Y = 22;
+
     public static final int GAUGE_W = 16;
     public static final int GAUGE_H = 54;
 
@@ -130,15 +134,15 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
     }
 
     private void addFluidGauge(BasicFluidTank tank, int x, int y, int width, int height) {
-        addRenderableWidget(new GuiFluidGauge(() -> tank, () -> List.<IExtendedFluidTank>of(tank),
-                GaugeType.STANDARD, this, x, y, width, height));
+        addRenderableWidget(new GuiFluidGauge(
+                () -> tank, () -> List.<IExtendedFluidTank>of(tank), GaugeType.STANDARD, this, x, y, width, height));
     }
 
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         // Mekanism's 4-pixel nine-slice: corners are copied, edges/center are stretched.
-        GuiUtils.renderBackgroundTexture(guiGraphics, BACKGROUND, 4, 4, leftPos, topPos,
-                imageWidth, imageHeight, 256, 256);
+        GuiUtils.renderBackgroundTexture(
+                guiGraphics, BACKGROUND, 4, 4, leftPos, topPos, imageWidth, imageHeight, 256, 256);
     }
 
     @Override

@@ -6,6 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-02
+
+### Changed
+
+- Java formatting is enforced by Spotless with palantir-java-format; `gradle build` now runs
+  `spotlessCheck` and `gradle spotlessApply` fixes the sources.
+- Internal cleanup without behaviour changes: removed unused accessors (`getTank`, `getTier`,
+  `isFactory`, `getMeltProgress`, the barrel tank getters, `isLavaCrucible`), merged the
+  duplicated mod-presence probes and block-registration switches into `util/Mods` and a single
+  registration switch, and moved the optional Mekanism Extras STACK-upgrade reflection out of
+  the core tile into `compat/StackUpgrade`.
+
+### Fixed
+
+- The sieve no longer drains energy while its output is full and no operation can complete,
+  and it no longer pays energy on ticks where Ex Deorum's sieve interval makes `sift` a no-op.
+
+## [0.2.4] - 2026-11-27
+
+### Fixed
+
+- Machines now drop themselves when mined: all 90 machine blocks are in
+  `minecraft:mineable/pickaxe`, so a pickaxe counts as the correct harvest tool (the 65
+  addon-tier entries are optional and the tag still loads when an addon is absent).
+- Addon-tier factory recipes now use Forge's `forge:` tags instead of `c:` common tags,
+  which nothing defines on Forge 1.20.1; the recipes previously resolved every tagged
+  ingredient to an empty tag and could not be crafted.
+
 ## [0.2.3] - 2026-11-08
 
 ### Added
