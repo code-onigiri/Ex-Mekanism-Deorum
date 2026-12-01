@@ -112,7 +112,6 @@ public final class ModMachines {
                 ALL.get(0).getItemHolder(),
                 builder -> builder.displayItems((params, output) -> {
                     CreativeTabDeferredRegister.addToDisplay(BLOCKS, output);
-                    output.accept(ModItems.AUTO_HAMMER_UNIT.get());
                 }));
     }
 
@@ -133,10 +132,17 @@ public final class ModMachines {
         TileTypeRef ref = new TileTypeRef();
         TileFactory<TileEntityMekanism> tileFactory = tileFor(family);
         long usage = family.getBaseEnergyUsage();
-        // ファクトリーは並列数だけ 1 tick の消費も増えるため、内部バッファも同じ比率で
-        // 増やす (バッファで動ける時間を無印と揃える)。ティアが上がるほど貯蓄も増える。
+        // ファクトリーは 1 tick の消費が増える分だけ内部バッファも同じ比率で増やす
+        // (バッファで動ける時間を無印と揃える)。ティアが上がるほど貯蓄も増える。
+        // 消費の倍率は通常ファミリーでは並列数だが、るつぼ系は並列レーンではなく
+        // 溶解倍率で消費が増えるため、そちらに合わせる。
         int processes = factory && tier != null ? tier.getFactoryProcesses() : 1;
-        long storage = Math.multiplyExact(DeorumMachineFamily.BASE_ENERGY_STORAGE, processes);
+        int scale = factory
+                        && tier != null
+                        && (family == DeorumMachineFamily.CRUCIBLE || family == DeorumMachineFamily.WATER_CRUCIBLE)
+                ? tier.getMeltMultiplier()
+                : processes;
+        long storage = Math.multiplyExact(DeorumMachineFamily.BASE_ENERGY_STORAGE, scale);
 
         Machine<TileEntityMekanism> type = new Machine<>(ref::get, new DeorumLangEntry("description." + name));
         type.add(new AttributeGui(() -> ModContainers.DEORUM_MACHINE, null));
@@ -149,7 +155,6 @@ public final class ModMachines {
         type.add(new AttributeMachineFamily(family));
         applyEmpoweredUpgrades(type);
         applyExtrasUpgrades(type);
-        applyAutoHammerUpgrade(type, family);
         type.add(new AttributeMachineFactory(factory));
         if (tier != null) {
             type.add(new AttributeMachineTier(tier));
@@ -226,29 +231,6 @@ public final class ModMachines {
                     .invoke(null, type, upgrades.toArray(new Upgrade[0]));
         } catch (ReflectiveOperationException e) {
             ExMekanismDeorum.LOGGER.warn("Failed to add Mekanism: Empowered upgrade support", e);
-        }
-    }
-
-    /**
-     * 自動ハンマーアップグレード ({@code AUTO_HAMMER}) はハンマー系の機械だけが受け付ける。
-     * 定数自体は {@code UpgradeAutoHammerMixin} が Mekanism の {@code Upgrade} enum に
-     * 追加したもの ({@code Upgrade.valueOf("AUTO_HAMMER")})。
-     */
-    private static void applyAutoHammerUpgrade(BlockType type, DeorumMachineFamily family) {
-        if (family != DeorumMachineFamily.HAMMER) {
-            return;
-        }
-        try {
-            Upgrade autoHammer = ModItems.autoHammerUpgrade();
-            Set<Upgrade> upgrades = new LinkedHashSet<>();
-            AttributeUpgradeSupport current = type.get(AttributeUpgradeSupport.class);
-            if (current != null) {
-                upgrades.addAll(current.supportedUpgrades());
-            }
-            upgrades.add(autoHammer);
-            type.add(AttributeUpgradeSupport.create(upgrades.toArray(new Upgrade[0])));
-        } catch (IllegalArgumentException e) {
-            ExMekanismDeorum.LOGGER.warn("Failed to add auto-hammer upgrade support", e);
         }
     }
 

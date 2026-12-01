@@ -19,7 +19,5 @@ public final class MekEnergisticsCompat {
         for (ResourceLocation id : ModMachines.getBlockIds()) {
             MePatternAutomation.registerBlock(id);
         }
-        // ME Factory Installer を当mod機械に使えるようにする（変換カタログはクローズドなためクリックを横取りして対応）。
-        MekEnergisticsInstallerHandler.register();
     }
 }
