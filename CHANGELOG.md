@@ -12,6 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   native libraries, and `build.gradle` resolves every mod from CurseForge Maven. The pinned
   jar machinery (`mods.nix`, `-PuseMavenDeps` and `-PnoAddons`) is gone;
   all optional mods load in development by default.
+- Java formatting is enforced by Spotless with palantir-java-format; `gradle build` now runs
+  `spotlessCheck` and `gradle spotlessApply` fixes the sources.
+- Internal cleanup without behaviour changes: removed unused accessors (`getTank`, `getTier`,
+  `isFactory`, `getMeltProgress`, the barrel tank getters, `isLavaCrucible`), merged the
+  duplicated mod-presence probes and block-registration switches into `util/Mods` and a single
+  registration switch, and moved the optional Mekanism Extras STACK-upgrade reflection out of
+  the core tile into `compat/StackUpgrade`.
+
+### Fixed
+
+- The hammer and sieve no longer drain energy while their output is full and no operation can
+  complete; they also turn the active light off until the output has room again, matching the
+  barrel, crucible and Mekanism machines.
+- The hammer no longer pays a second energy tick on the tick an operation completes (one
+  extra tick per operation before the fix).
+- The sieve no longer pays energy on ticks where Ex Deorum's sieve interval makes `sift` a
+  no-op.
 
 ## [0.2.2] - 2026-11-03
 

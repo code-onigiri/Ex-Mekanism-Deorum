@@ -12,8 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class MekEnergisticsCompat {
 
-    private MekEnergisticsCompat() {
-    }
+    private MekEnergisticsCompat() {}
 
     public static void registerBlocks() {
         // Mod 構築時点では DeferredRegister の値がまだバインドされていないため、ID で登録する。

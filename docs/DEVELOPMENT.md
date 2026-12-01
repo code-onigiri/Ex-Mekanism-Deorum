@@ -13,7 +13,8 @@ Nix 側で jar を固定する必要はありません。
 
 ```console
 $ nix develop
-$ gradle build        # build/libs/exmekdeorum-<version>.jar
+$ gradle spotlessApply # ソースを palantir-java-format で整形・import 整理
+$ gradle build        # build/libs/exmekdeorum-<version>.jar (整形崩れを spotlessCheck が検出)
 $ gradle runClient    # Minecraft クライアント (dev プロファイル)
 $ gradle runServer    # 専用サーバー (--nogui, run/ を使用)
 $ gradle runData      # データ生成 (src/generated/resources)
@@ -24,6 +25,13 @@ $ gradle runData      # データ生成 (src/generated/resources)
 - `JAVA_HOME`: Nix の JDK 21
 - `GRADLE_USER_HOME`: `.gradle-user-home/` (リポジトリ内。`~/.gradle` に書けない環境でも動く)
 - `LD_LIBRARY_PATH`: クライアント用の GL / X11 / 音声ライブラリ
+
+### コード整形
+
+Java の書式は Spotless + palantir-java-format が担保します (4 スペース、120 桁、
+import のソートと未使用 import の除去)。`gradle build` は `spotlessCheck` も実行するため、
+整形されていないソースはビルドが失敗します。手元では編集後に `gradle spotlessApply` を
+実行してください。
 
 ### Linux / NixOS でクライアントが起動しない
 

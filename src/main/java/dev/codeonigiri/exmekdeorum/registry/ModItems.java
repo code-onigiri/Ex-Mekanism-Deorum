@@ -22,9 +22,8 @@ public final class ModItems {
      * hammer slot is empty, the machine processes at the speed of a basic hammer without taking
      * tool damage, at four times the energy cost (see {@code TileEntityDeorumHammer}).
      */
-    public static final ItemRegistryObject<ItemUpgrade> AUTO_HAMMER_UNIT =
-            ITEMS.register("auto_hammer_unit",
-                    () -> new ItemUpgrade(autoHammerUpgrade(), new Item.Properties().stacksTo(16)));
+    public static final ItemRegistryObject<ItemUpgrade> AUTO_HAMMER_UNIT = ITEMS.register(
+            "auto_hammer_unit", () -> new ItemUpgrade(autoHammerUpgrade(), new Item.Properties().stacksTo(16)));
 
     /**
      * Resolves the enum constant added by {@code UpgradeAutoHammerMixin}. Safe to call from the
@@ -39,6 +38,5 @@ public final class ModItems {
         ITEMS.register(modEventBus);
     }
 
-    private ModItems() {
-    }
+    private ModItems() {}
 }

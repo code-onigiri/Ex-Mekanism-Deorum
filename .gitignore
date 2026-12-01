@@ -25,6 +25,9 @@
 /.work/
 /.nix-cache/
 
+# Local agent plans and notes
+/.commandcode/
+
 # Local-only development helpers (asset generators, smoke tests)
 /tools/
 /scripts/

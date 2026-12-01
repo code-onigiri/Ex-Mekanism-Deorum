@@ -59,7 +59,8 @@ public class TileEntityDeorumSieve extends TileEntityDeorumMachine implements Si
     @Override
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         super.initInventory(helper, listener);
-        meshSlot = helper.addSlot(BasicInventorySlot.at(stack -> stack.is(EItemTags.SIEVE_MESHES), listener, AUX_X, AUX_Y, 1));
+        meshSlot = helper.addSlot(
+                BasicInventorySlot.at(stack -> stack.is(EItemTags.SIEVE_MESHES), listener, AUX_X, AUX_Y, 1));
     }
 
     @Override
@@ -77,7 +78,6 @@ public class TileEntityDeorumSieve extends TileEntityDeorumMachine implements Si
         return logics[0].isValidInput(stack) || compressedLogics[0].isValidInput(stack);
     }
 
-
     @Override
     protected boolean tickMachine(ServerLevel level) {
         syncMesh(level);
@@ -88,7 +88,8 @@ public class TileEntityDeorumSieve extends TileEntityDeorumMachine implements Si
         for (int i = 0; i < logics.length; i++) {
             // A lane keeps whichever logic it started with, so swapping the hammer mid-operation
             // never mixes compressed and normal drops for the same item.
-            SieveLogic lane = !logics[i].getContents().isEmpty() ? logics[i]
+            SieveLogic lane = !logics[i].getContents().isEmpty()
+                    ? logics[i]
                     : !compressedLogics[i].getContents().isEmpty() ? compressedLogics[i] : null;
             if (lane == null) {
                 ItemStack input = getInputStack();
@@ -119,9 +120,15 @@ public class TileEntityDeorumSieve extends TileEntityDeorumMachine implements Si
             if (!hasEnergy()) {
                 break;
             }
+            // Ex Deorum pins the progress at 1.0 while the output is full and repeats the drop
+            // roll, and the sieve-interval gate turns some ticks into a no-op; charge only when
+            // the lane progressed or its operation actually completed.
+            float before = lane.getProgress();
             lane.sift(increment, level.getGameTime());
-            useEnergy();
-            active = true;
+            if (lane.getContents().isEmpty() || lane.getProgress() != before) {
+                useEnergy();
+                active = true;
+            }
             if (lane.getContents().isEmpty()) {
                 // sift() only clears its contents after the operation has completed and the drops
                 // have been handled; at that point the source item may be consumed.
@@ -135,7 +142,7 @@ public class TileEntityDeorumSieve extends TileEntityDeorumMachine implements Si
             float total = 0.0F;
             int running = 0;
             for (int i = 0; i < logics.length; i++) {
-                for (SieveLogic lane : new SieveLogic[]{logics[i], compressedLogics[i]}) {
+                for (SieveLogic lane : new SieveLogic[] {logics[i], compressedLogics[i]}) {
                     if (!lane.getContents().isEmpty()) {
                         total += lane.getProgress();
                         running++;

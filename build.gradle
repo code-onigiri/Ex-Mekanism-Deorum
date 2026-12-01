@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.148'
+    id 'com.diffplug.spotless' version '7.2.1'
 }
 
 group = mod_group_id
@@ -123,6 +124,15 @@ tasks.named('runServer').configure {
         def eula = file('run/eula.txt')
         eula.parentFile.mkdirs()
         eula.text = 'eula=true\n'
+    }
+}
+
+// Java style is enforced by the build: palantir-java-format handles indentation, the
+// 120-column limit and import sorting/removal, and Spotless wires spotlessCheck into `check`.
+spotless {
+    java {
+        target 'src/main/java/**/*.java'
+        palantirJavaFormat()
     }
 }
 

@@ -12,8 +12,7 @@ final class DeorumJeiHook {
 
     private static IJeiRuntime runtime;
 
-    private DeorumJeiHook() {
-    }
+    private DeorumJeiHook() {}
 
     static void setRuntime(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
@@ -27,14 +26,19 @@ final class DeorumJeiHook {
         if (runtime == null) {
             return;
         }
-        List<RecipeType<?>> categories = switch (family) {
-            case HAMMER -> List.of(DeorumJeiRecipeTypes.HAMMER, DeorumJeiRecipeTypes.COMPRESSED_HAMMER);
-            case SIEVE -> List.of(DeorumJeiRecipeTypes.SIEVE, DeorumJeiRecipeTypes.COMPRESSED_SIEVE);
-            case BARREL -> List.of(DeorumJeiRecipeTypes.BARREL_COMPOST, DeorumJeiRecipeTypes.BARREL_MIXING,
-                    DeorumJeiRecipeTypes.BARREL_FLUID_MIXING);
-            case CRUCIBLE -> List.of(DeorumJeiRecipeTypes.LAVA_CRUCIBLE, DeorumJeiRecipeTypes.CRUCIBLE_HEAT_SOURCES);
-            case WATER_CRUCIBLE -> List.of(DeorumJeiRecipeTypes.WATER_CRUCIBLE);
-        };
+        List<RecipeType<?>> categories =
+                switch (family) {
+                    case HAMMER -> List.of(DeorumJeiRecipeTypes.HAMMER, DeorumJeiRecipeTypes.COMPRESSED_HAMMER);
+                    case SIEVE -> List.of(DeorumJeiRecipeTypes.SIEVE, DeorumJeiRecipeTypes.COMPRESSED_SIEVE);
+                    case BARREL ->
+                        List.of(
+                                DeorumJeiRecipeTypes.BARREL_COMPOST,
+                                DeorumJeiRecipeTypes.BARREL_MIXING,
+                                DeorumJeiRecipeTypes.BARREL_FLUID_MIXING);
+                    case CRUCIBLE ->
+                        List.of(DeorumJeiRecipeTypes.LAVA_CRUCIBLE, DeorumJeiRecipeTypes.CRUCIBLE_HEAT_SOURCES);
+                    case WATER_CRUCIBLE -> List.of(DeorumJeiRecipeTypes.WATER_CRUCIBLE);
+                };
         // Ex Deorum registers some categories with a package-private recipe class (heat sources), so
         // resolve each type by UID first; a type built with a stand-in class must not be passed to JEI.
         List<RecipeType<?>> resolved = new java.util.ArrayList<>(categories.size());

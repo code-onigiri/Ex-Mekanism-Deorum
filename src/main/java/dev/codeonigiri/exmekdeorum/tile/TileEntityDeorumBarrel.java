@@ -1,5 +1,7 @@
 package dev.codeonigiri.exmekdeorum.tile;
 
+import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
+import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -11,7 +13,6 @@ import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
 import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -64,6 +65,7 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
     private static final int OUTPUT_Y = 22;
     /** Energy sits directly under the left-hand item column. */
     private static final int ENERGY_X = 40;
+
     private static final int ENERGY_Y = 58;
 
     private BasicFluidTank inputTank;
@@ -72,6 +74,7 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
     private int compost;
     private float compostProgress;
     private float transformProgress;
+
     @Nullable
     private FluidTransformationRecipe currentTransform;
 
@@ -82,15 +85,19 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         // Input tank: pipes may fill it while the barrel is idle; the machine drains it internally.
-        inputTank = BasicFluidTank.create(getTankCapacity(),
+        inputTank = BasicFluidTank.create(
+                getTankCapacity(),
                 ConstantPredicates.alwaysTrueBi(),
                 (stack, automationType) -> automationType == AutomationType.INTERNAL || isIdle(),
-                ConstantPredicates.alwaysTrue(), listener);
+                ConstantPredicates.alwaysTrue(),
+                listener);
         // Output tank: only the machine fills it (transformation result), pipes may drain it.
-        outputTank = BasicFluidTank.create(getTankCapacity(),
+        outputTank = BasicFluidTank.create(
+                getTankCapacity(),
                 ConstantPredicates.alwaysTrueBi(),
                 (stack, automationType) -> automationType == AutomationType.INTERNAL,
-                ConstantPredicates.alwaysTrue(), listener);
+                ConstantPredicates.alwaysTrue(),
+                listener);
         setFluidTanks(List.of(inputTank, outputTank));
         FluidTankHelper helper = FluidTankHelper.forSideWithConfig(this);
         helper.addTank(inputTank);
@@ -100,28 +107,23 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
     @Override
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
-        inputSlots = new java.util.ArrayList<>(2);
-        outputSlots = new java.util.ArrayList<>(1);
-        inputSlots.add(helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_A_X, INPUT_A_Y, inputLimit())));
-        inputSlots.add(helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_B_X, INPUT_B_Y, inputLimit())));
+        inputSlots = new ArrayList<>(2);
+        outputSlots = new ArrayList<>(1);
+        inputSlots.add(
+                helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_A_X, INPUT_A_Y, inputLimit())));
+        inputSlots.add(
+                helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_B_X, INPUT_B_Y, inputLimit())));
         outputSlots.add(helper.addSlot(OutputInventorySlot.at(listener, OUTPUT_X, OUTPUT_Y)));
-        energySlot = helper.addSlot(EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
+        energySlot = helper.addSlot(
+                EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
     }
 
-    public int getTankCapacity() {
+    private int getTankCapacity() {
         return BASE_TANK_CAPACITY * operations();
     }
 
-    public int getCompostCapacity() {
+    private int getCompostCapacity() {
         return BASE_COMPOST_CAPACITY * operations();
-    }
-
-    public BasicFluidTank getInputTank() {
-        return inputTank;
-    }
-
-    public BasicFluidTank getOutputTank() {
-        return outputTank;
     }
 
     private boolean isIdle() {
@@ -218,11 +220,13 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
     private boolean tryCraft(RecipeCaches caches, ServerLevel level, ItemStack stack) {
         if (inputTank.getFluidAmount() > 0) {
-            BarrelMixingRecipe recipe = caches.getBarrelMixingRecipe(level.getRecipeManager(), stack, inputTank.getFluid());
-            if (recipe != null && inputTank.getFluidAmount() >= recipe.getFluid().amount()) {
-                ItemStack result = recipe.getResult().copy();
+            BarrelMixingRecipe mixingRecipe =
+                    caches.getBarrelMixingRecipe(level.getRecipeManager(), stack, inputTank.getFluid());
+            if (mixingRecipe != null
+                    && inputTank.getFluidAmount() >= mixingRecipe.getFluid().amount()) {
+                ItemStack result = mixingRecipe.getResult().copy();
                 if (canInsertResult(result)) {
-                    inputTank.extract(recipe.getFluid().amount(), Action.EXECUTE, AutomationType.INTERNAL);
+                    inputTank.extract(mixingRecipe.getFluid().amount(), Action.EXECUTE, AutomationType.INTERNAL);
                     insertResult(result);
                     return true;
                 }
@@ -231,9 +235,9 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
         // A barrel that holds fluid can still be used for composting if the item has no mixing
         // recipe with that fluid (Ex Deorum also composts items independently of the tank).
-        BarrelCompostRecipe recipe = caches.getBarrelCompostRecipe(stack);
-        if (recipe != null && compost < getCompostCapacity()) {
-            compost = Math.min(getCompostCapacity(), compost + recipe.getVolume());
+        BarrelCompostRecipe compostRecipe = caches.getBarrelCompostRecipe(stack);
+        if (compostRecipe != null && compost < getCompostCapacity()) {
+            compost = Math.min(getCompostCapacity(), compost + compostRecipe.getVolume());
             return true;
         }
         return false;
@@ -279,7 +283,8 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
             return false;
         }
         if (currentTransform == null) {
-            currentTransform = caches.getFluidTransformationRecipe(inputTank.getFluid().getFluid(), level.getBlockState(worldPosition.below()));
+            currentTransform = caches.getFluidTransformationRecipe(
+                    inputTank.getFluid().getFluid(), level.getBlockState(worldPosition.below()));
             transformProgress = 0.0F;
             if (currentTransform == null) {
                 return false;
@@ -288,8 +293,13 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
         FluidTransformationRecipe recipe = currentTransform;
         int catalysts = 0;
-        for (BlockPos cursor : BlockPos.betweenClosed(worldPosition.getX() - 1, worldPosition.getY() - 1, worldPosition.getZ() - 1,
-                worldPosition.getX() + 1, worldPosition.getY() - 1, worldPosition.getZ() + 1)) {
+        for (BlockPos cursor : BlockPos.betweenClosed(
+                worldPosition.getX() - 1,
+                worldPosition.getY() - 1,
+                worldPosition.getZ() - 1,
+                worldPosition.getX() + 1,
+                worldPosition.getY() - 1,
+                worldPosition.getZ() + 1)) {
             if (!recipe.catalyst().test(level.getBlockState(cursor))) {
                 continue;
             }

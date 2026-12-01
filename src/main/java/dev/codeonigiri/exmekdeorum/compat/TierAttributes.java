@@ -1,13 +1,13 @@
 package dev.codeonigiri.exmekdeorum.compat;
 
 import dev.codeonigiri.exmekdeorum.machine.MachineTier;
+import dev.codeonigiri.exmekdeorum.util.Mods;
 import java.lang.reflect.Constructor;
 import java.util.Map;
 import java.util.function.Supplier;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.registration.impl.BlockRegistryObject;
-import net.neoforged.fml.ModList;
 
 /**
  * Adds optional addon tier attributes without compiling against the addons.
@@ -20,29 +20,31 @@ import net.neoforged.fml.ModList;
  */
 public final class TierAttributes {
 
+    private static final String EXTRAS_MOD_ID = "mekanism_extras";
+    private static final String EM_EXTRAS_MOD_ID = "emextras";
+
     private static final String EXTRAS_TIER = "com.jerry.mekextras.api.tier.AdvancedTier";
     private static final String EXTRAS_I_TIER = "com.jerry.mekextras.api.tier.IAdvancedTier";
     private static final String EXTRAS_TIER_ATTRIBUTE = "com.jerry.mekextras.common.block.attribute.ExtraAttributeTier";
-    private static final String EXTRAS_UPGRADEABLE = "com.jerry.mekextras.common.block.attribute.ExtraAttributeUpgradeable";
+    private static final String EXTRAS_UPGRADEABLE =
+            "com.jerry.mekextras.common.block.attribute.ExtraAttributeUpgradeable";
 
     private static final String EM_TIER = "io.github.masyumero.emextras.common.tier.EMExtraFactoryTier";
     private static final String EM_I_TIER = "io.github.masyumero.emextras.api.tier.IEMExtraTier";
-    private static final String EM_TIER_ATTRIBUTE = "io.github.masyumero.emextras.common.block.attribute.EMExtraAttributeTier";
-    private static final String EM_UPGRADEABLE = "io.github.masyumero.emextras.common.block.attribute.EMExtraAttributeUpgradeable";
+    private static final String EM_TIER_ATTRIBUTE =
+            "io.github.masyumero.emextras.common.block.attribute.EMExtraAttributeTier";
+    private static final String EM_UPGRADEABLE =
+            "io.github.masyumero.emextras.common.block.attribute.EMExtraAttributeUpgradeable";
 
-    private static Boolean extrasPresent;
-    private static Boolean emExtrasPresent;
-
-    private TierAttributes() {
-    }
+    private TierAttributes() {}
 
     /**
      * @return {@code true} when this tier's upgrade path was registered through Mekanism Extras,
      *         so the caller must not also add the Mekanism {@code AttributeUpgradeable}.
      */
-    public static boolean applyExtrasUpgrade(BlockType type, MachineTier tier, String nextName,
-            Map<String, BlockRegistryObject<?, ?>> byName) {
-        if (!extrasPresent()) {
+    public static boolean applyExtrasUpgrade(
+            BlockType type, MachineTier tier, String nextName, Map<String, BlockRegistryObject<?, ?>> byName) {
+        if (!present(EXTRAS_MOD_ID, EXTRAS_TIER)) {
             return false;
         }
         try {
@@ -60,7 +62,8 @@ public final class TierAttributes {
             if (nextName != null) {
                 Class<?> upgradeableClass = Class.forName(EXTRAS_UPGRADEABLE);
                 Supplier<BlockRegistryObject<?, ?>> supplier = () -> byName.get(nextName);
-                Object attribute = upgradeableClass.getConstructor(Supplier.class).newInstance(supplier);
+                Object attribute =
+                        upgradeableClass.getConstructor(Supplier.class).newInstance(supplier);
                 add(type, attribute);
             }
             return true;
@@ -76,9 +79,9 @@ public final class TierAttributes {
      *
      * @return {@code true} when the EM Extras upgrade chain was registered for this tier.
      */
-    public static boolean applyEmExtrasUpgrade(BlockType type, MachineTier tier, String nextName,
-            Map<String, BlockRegistryObject<?, ?>> byName) {
-        if (!emExtrasPresent()) {
+    public static boolean applyEmExtrasUpgrade(
+            BlockType type, MachineTier tier, String nextName, Map<String, BlockRegistryObject<?, ?>> byName) {
+        if (!present(EM_EXTRAS_MOD_ID, EM_TIER)) {
             return false;
         }
         try {
@@ -94,7 +97,9 @@ public final class TierAttributes {
             add(type, ctor.newInstance(extraTier));
             if (nextName != null) {
                 Supplier<BlockRegistryObject<?, ?>> supplier = () -> byName.get(nextName);
-                Object attribute = Class.forName(EM_UPGRADEABLE).getConstructor(Supplier.class).newInstance(supplier);
+                Object attribute = Class.forName(EM_UPGRADEABLE)
+                        .getConstructor(Supplier.class)
+                        .newInstance(supplier);
                 add(type, attribute);
             }
             return true;
@@ -107,41 +112,12 @@ public final class TierAttributes {
         type.add((Attribute) attribute);
     }
 
-    private static boolean emExtrasPresent() {
-        if (emExtrasPresent == null) {
-            try {
-                emExtrasPresent = ModList.get().isLoaded("emextras");
-            } catch (RuntimeException e) {
-                emExtrasPresent = false;
-            }
-            if (!emExtrasPresent) {
-                try {
-                    Class.forName(EM_TIER);
-                    emExtrasPresent = true;
-                } catch (ClassNotFoundException | LinkageError e) {
-                    emExtrasPresent = false;
-                }
-            }
-        }
-        return emExtrasPresent;
-    }
-
-    private static boolean extrasPresent() {
-        if (extrasPresent == null) {
-            try {
-                extrasPresent = ModList.get().isLoaded("mekanism_extras");
-            } catch (RuntimeException e) {
-                extrasPresent = false;
-            }
-            if (!extrasPresent) {
-                try {
-                    Class.forName(EXTRAS_TIER);
-                    extrasPresent = true;
-                } catch (ClassNotFoundException | LinkageError e) {
-                    extrasPresent = false;
-                }
-            }
-        }
-        return extrasPresent;
+    /**
+     * An addon is present either when the mod list says so or, as a fallback for environments
+     * where the mod list is not built yet, when its tier class can be loaded. Only called while
+     * the block types are registered, so there is no need to cache the result.
+     */
+    private static boolean present(String modId, String probeClass) {
+        return Mods.isLoaded(modId) || Mods.isClassPresent(probeClass);
     }
 }

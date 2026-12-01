@@ -1,5 +1,7 @@
 package dev.codeonigiri.exmekdeorum.tile;
 
+import dev.codeonigiri.exmekdeorum.compat.StackUpgrade;
+import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFactory;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFamily;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineTier;
@@ -12,12 +14,13 @@ import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
+import mekanism.api.energy.IEnergyContainer;
+import mekanism.api.fluid.IExtendedFluidTank;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
-import mekanism.api.energy.IEnergyContainer;
-import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
@@ -25,13 +28,10 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableFloat;
-import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import dev.codeonigiri.exmekdeorum.inventory.DeorumInputSlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
-import net.neoforged.fml.ModList;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
@@ -77,6 +77,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
 
     @Nullable
     protected MachineTier tier;
+
     protected DeorumMachineFamily family;
     protected boolean factory;
 
@@ -92,6 +93,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     // constructor calls before this class's field initialisers would run (an initializer here
     // would silently wipe the tanks for barrel/crucible machines).
     protected List<BasicFluidTank> fluidTanks;
+
     @Nullable
     protected BasicFluidTank tank;
 
@@ -130,7 +132,8 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         if (fluidTanks.size() == 1) {
             configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), RelativeSide.RIGHT);
         } else {
-            configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), fluidTanks.get(1), RelativeSide.RIGHT);
+            configComponent.setupIOConfig(
+                    TransmissionType.FLUID, fluidTanks.get(0), fluidTanks.get(1), RelativeSide.RIGHT);
         }
     }
 
@@ -199,8 +202,10 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         super.presetVariables();
         AttributeMachineTier tierAttribute = Attribute.get(getBlockHolder(), AttributeMachineTier.class);
         tier = tierAttribute == null ? null : tierAttribute.tier();
-        family = Attribute.getOrThrow(getBlockHolder(), AttributeMachineFamily.class).family();
-        factory = Attribute.getOrThrow(getBlockHolder(), AttributeMachineFactory.class).factory();
+        family = Attribute.getOrThrow(getBlockHolder(), AttributeMachineFamily.class)
+                .family();
+        factory = Attribute.getOrThrow(getBlockHolder(), AttributeMachineFactory.class)
+                .factory();
     }
 
     @Override
@@ -231,12 +236,14 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         inputSlots = new ArrayList<>(1);
         outputSlots = new ArrayList<>(OUTPUT_SLOTS);
-        inputSlots.add(helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_X, INPUT_Y, inputLimit())));
+        inputSlots.add(
+                helper.addSlot(DeorumInputSlot.at(this::isValidInput, listener, INPUT_X, INPUT_Y, inputLimit())));
         for (int i = 0; i < OUTPUT_SLOTS; i++) {
-            outputSlots.add(helper.addSlot(OutputInventorySlot.at(listener,
-                    OUTPUT_X + (i % OUTPUT_COLUMNS) * 18, OUTPUT_Y + (i / OUTPUT_COLUMNS) * 18)));
+            outputSlots.add(helper.addSlot(OutputInventorySlot.at(
+                    listener, OUTPUT_X + (i % OUTPUT_COLUMNS) * 18, OUTPUT_Y + (i / OUTPUT_COLUMNS) * 18)));
         }
-        energySlot = helper.addSlot(EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
+        energySlot = helper.addSlot(
+                EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, ENERGY_X, ENERGY_Y));
     }
 
     @Override
@@ -315,36 +322,12 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
      * MOD が無い、またはアップグレードが入っていなければ 1。
      */
     protected int stackMultiplier() {
-        Upgrade stack = extraStackUpgrade();
+        Upgrade stack = StackUpgrade.get();
         if (stack == null) {
             return 1;
         }
         int level = getComponent().getUpgrades(stack);
         return level <= 0 ? 1 : 1 << Math.min(level, 10);
-    }
-
-    private static java.lang.reflect.Field EXTRA_STACK_FIELD;
-    private static boolean extraStackResolved;
-
-    private static Upgrade extraStackUpgrade() {
-        if (!extraStackResolved) {
-            extraStackResolved = true;
-            if (ModList.get().isLoaded("mekanism_extras")) {
-                try {
-                    EXTRA_STACK_FIELD = Class.forName("com.jerry.mekextras.api.ExtraUpgrade").getField("STACK");
-                } catch (ReflectiveOperationException ignored) {
-                    EXTRA_STACK_FIELD = null;
-                }
-            }
-        }
-        if (EXTRA_STACK_FIELD == null) {
-            return null;
-        }
-        try {
-            return (Upgrade) EXTRA_STACK_FIELD.get(null);
-        } catch (IllegalAccessException e) {
-            return null;
-        }
     }
 
     protected void useEnergy() {
@@ -429,14 +412,6 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         return energyContainer;
     }
 
-    @Nullable
-    public BasicFluidTank getTank() {
-        return tank;
-    }
-
-    /**
-     * All fluid tanks in GUI order. Empty for hammer and sieve.
-     */
     /**
      * Slot treated as a persistent (tool/catalyst) input by recipe-automation integrations.
      * Only the hammer and sieve have one; families without an auxiliary slot return {@code null}.
@@ -455,7 +430,9 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
 
     /** Input tanks for recipe automation: the barrel's fill tank, empty for everything else. */
     public List<IExtendedFluidTank> getAutomationFluidInputs() {
-        return family == DeorumMachineFamily.BARREL && fluidTanks.size() > 1 ? List.of(fluidTanks.get(0)) : List.of();
+        // The barrel is the only machine with a dedicated input tank (first of two); crucibles
+        // own a single output tank and hammer / sieve have no tanks at all.
+        return fluidTanks.size() > 1 ? List.of(fluidTanks.get(0)) : List.of();
     }
 
     /** Output tanks: barrel drain tank, or the single crucible tank. */
@@ -500,17 +477,8 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         this.progress = progress;
     }
 
-    @Nullable
-    public MachineTier getTier() {
-        return tier;
-    }
-
     public DeorumMachineFamily getFamily() {
         return family;
-    }
-
-    public boolean isFactory() {
-        return factory;
     }
 
     @Override

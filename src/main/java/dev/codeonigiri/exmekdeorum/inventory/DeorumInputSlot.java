@@ -16,12 +16,14 @@ public class DeorumInputSlot extends InputInventorySlot {
 
     private final int limit;
 
-    protected DeorumInputSlot(Predicate<ItemStack> validator, @Nullable IContentsListener listener, int x, int y, int limit) {
+    protected DeorumInputSlot(
+            Predicate<ItemStack> validator, @Nullable IContentsListener listener, int x, int y, int limit) {
         super(ConstantPredicates.alwaysTrue(), validator, listener, x, y);
         this.limit = Math.max(1, limit);
     }
 
-    public static DeorumInputSlot at(Predicate<ItemStack> validator, @Nullable IContentsListener listener, int x, int y, int limit) {
+    public static DeorumInputSlot at(
+            Predicate<ItemStack> validator, @Nullable IContentsListener listener, int x, int y, int limit) {
         return new DeorumInputSlot(validator, listener, x, y, limit);
     }
 

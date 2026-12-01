@@ -1,8 +1,8 @@
 package dev.codeonigiri.exmekdeorum.registry;
 
 import dev.codeonigiri.exmekdeorum.ExMekanismDeorum;
-import dev.codeonigiri.exmekdeorum.compat.TierAttributes;
 import dev.codeonigiri.exmekdeorum.block.BlockDeorumMachine;
+import dev.codeonigiri.exmekdeorum.compat.TierAttributes;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFactory;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineFamily;
 import dev.codeonigiri.exmekdeorum.machine.AttributeMachineTier;
@@ -11,25 +11,24 @@ import dev.codeonigiri.exmekdeorum.machine.MachineTier;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumBarrel;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumCrucible;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumHammer;
-import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumMachine;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumSieve;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumWaterCrucible;
+import dev.codeonigiri.exmekdeorum.util.Mods;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Set;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
-import mekanism.api.text.ILangEntry;
+import mekanism.api.Upgrade;
 import mekanism.common.attachments.component.AttachedEjector;
 import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.block.attribute.AttributeEnergy;
 import mekanism.common.block.attribute.AttributeGui;
 import mekanism.common.block.attribute.AttributeSideConfig;
 import mekanism.common.block.attribute.AttributeTier;
-import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.content.blocktype.BlockType;
@@ -47,20 +46,21 @@ import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
 
 /**
  * Registers the machine blocks.
  *
  * <p>This follows Mekanism's naming convention: the untiered machines are
- * {@code hammer_machine}, {@code sieve_machine}, {@code barrel_machine} and
- * {@code crucible_machine}, while factories are {@code basic_hammer_factory},
- * {@code advanced_hammer_factory}, and so on (4 families × (1 machine + 4 factories) = 20
- * blocks).</p>
+ * {@code hammer_machine}, {@code sieve_machine}, {@code barrel_machine},
+ * {@code crucible_machine} and {@code water_crucible_machine}, while factories are
+ * {@code basic_hammer_factory}, {@code advanced_hammer_factory}, and so on. Five families ×
+ * (1 machine + 17 factory tiers) make 90 blocks at most; addon tiers are only registered when
+ * their addon is installed, so an addon-less game sees 25 blocks.</p>
  *
  * <p>Each block gets its own block entity type because Mekanism's
  * {@code TileEntityTypeDeferredRegister.mekBuilder} builds a type that contains exactly one block.
@@ -70,7 +70,8 @@ import net.neoforged.fml.ModList;
 public final class ModMachines {
 
     public static final BlockDeferredRegister BLOCKS = new BlockDeferredRegister(ExMekanismDeorum.MOD_ID);
-    public static final TileEntityTypeDeferredRegister TILE_TYPES = new TileEntityTypeDeferredRegister(ExMekanismDeorum.MOD_ID);
+    public static final TileEntityTypeDeferredRegister TILE_TYPES =
+            new TileEntityTypeDeferredRegister(ExMekanismDeorum.MOD_ID);
     public static final CreativeTabDeferredRegister TABS = new CreativeTabDeferredRegister(ExMekanismDeorum.MOD_ID);
 
     private static final List<BlockRegistryObject<?, ?>> ALL = new ArrayList<>();
@@ -78,7 +79,7 @@ public final class ModMachines {
     public static final MekanismDeferredHolder<CreativeModeTab, CreativeModeTab> TAB;
 
     /**
-     * Item side configuration used by the two fluid families (barrel, crucible).
+     * Item side configuration used by the fluid families (barrel and both crucibles).
      *
      * <p>Item and energy behave exactly like a normal Mekanism machine; the fluid tank can be both
      * filled and drained from every side, so Mekanism mechanical pipes connect to the barrel and
@@ -99,61 +100,52 @@ public final class ModMachines {
 
     static {
         for (DeorumMachineFamily family : DeorumMachineFamily.values()) {
-            createMachine(family);
+            createBlock(family.getName() + "_machine", family, null, false);
             for (MachineTier tier : MachineTier.values()) {
-                if (!tier.isAvailable()) {
-                    continue;
+                if (tier.isAvailable()) {
+                    createBlock(blockName(tier, family), family, tier, true);
                 }
-                createFactory(family, tier);
             }
         }
-        TAB = TABS.registerMain(new DeorumLangEntry("itemGroup.exmekdeorum"), ALL.get(0).getItemHolder(),
+        TAB = TABS.registerMain(
+                new DeorumLangEntry("itemGroup.exmekdeorum"),
+                ALL.get(0).getItemHolder(),
                 builder -> builder.displayItems((params, output) -> {
                     CreativeTabDeferredRegister.addToDisplay(BLOCKS, output);
                     output.accept(ModItems.AUTO_HAMMER_UNIT.get());
                 }));
     }
 
-    private ModMachines() {
+    private ModMachines() {}
+
+    /** The tile implementation for a family; machine and factory blocks share it. */
+    private static TileFactory<TileEntityMekanism> tileFor(DeorumMachineFamily family) {
+        return switch (family) {
+            case HAMMER -> TileEntityDeorumHammer::new;
+            case SIEVE -> TileEntityDeorumSieve::new;
+            case BARREL -> TileEntityDeorumBarrel::new;
+            case CRUCIBLE -> TileEntityDeorumCrucible::new;
+            case WATER_CRUCIBLE -> TileEntityDeorumWaterCrucible::new;
+        };
     }
 
-    private static void createMachine(DeorumMachineFamily family) {
-        String name = family.getName() + "_machine";
-        switch (family) {
-            case HAMMER -> createBlock(name, family, null, false, TileEntityDeorumHammer::new);
-            case SIEVE -> createBlock(name, family, null, false, TileEntityDeorumSieve::new);
-            case BARREL -> createBlock(name, family, null, false, TileEntityDeorumBarrel::new);
-            case CRUCIBLE -> createBlock(name, family, null, false, TileEntityDeorumCrucible::new);
-            case WATER_CRUCIBLE -> createBlock(name, family, null, false, TileEntityDeorumWaterCrucible::new);
-        }
-    }
-
-    private static void createFactory(DeorumMachineFamily family, MachineTier tier) {
-        String name = blockName(tier, family);
-        switch (family) {
-            case HAMMER -> createBlock(name, family, tier, true, TileEntityDeorumHammer::new);
-            case SIEVE -> createBlock(name, family, tier, true, TileEntityDeorumSieve::new);
-            case BARREL -> createBlock(name, family, tier, true, TileEntityDeorumBarrel::new);
-            case CRUCIBLE -> createBlock(name, family, tier, true, TileEntityDeorumCrucible::new);
-            case WATER_CRUCIBLE -> createBlock(name, family, tier, true, TileEntityDeorumWaterCrucible::new);
-        }
-    }
-
-    private static <T extends TileEntityMekanism> void createBlock(String name, DeorumMachineFamily family,
-            MachineTier tier, boolean factory, TileFactory<T> tileFactory) {
-        TileTypeRef<T> ref = new TileTypeRef<>();
+    private static void createBlock(String name, DeorumMachineFamily family, MachineTier tier, boolean factory) {
+        TileTypeRef ref = new TileTypeRef();
+        TileFactory<TileEntityMekanism> tileFactory = tileFor(family);
         long usage = family.getBaseEnergyUsage();
         // ファクトリーは並列数だけ 1 tick の消費も増えるため、内部バッファも同じ比率で
         // 増やす (バッファで動ける時間を無印と揃える)。ティアが上がるほど貯蓄も増える。
         int processes = factory && tier != null ? tier.getFactoryProcesses() : 1;
         long storage = Math.multiplyExact(DeorumMachineFamily.BASE_ENERGY_STORAGE, processes);
 
-        Machine<T> type = new Machine<>(ref::get, new DeorumLangEntry("description." + name));
+        Machine<TileEntityMekanism> type = new Machine<>(ref::get, new DeorumLangEntry("description." + name));
         type.add(new AttributeGui(() -> ModContainers.DEORUM_MACHINE, null));
         type.add(new AttributeEnergy(() -> usage, () -> storage));
-        type.add(family.isFluidMachine()
-                ? AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID)
-                : AttributeSideConfig.ELECTRIC_MACHINE);
+        type.add(
+                family.isFluidMachine()
+                        ? AttributeSideConfig.create(
+                                TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID)
+                        : AttributeSideConfig.ELECTRIC_MACHINE);
         type.add(new AttributeMachineFamily(family));
         applyEmpoweredUpgrades(type);
         applyExtrasUpgrades(type);
@@ -174,12 +166,24 @@ public final class ModMachines {
             }
         }
 
-        BlockRegistryObject<BlockDeorumMachine<T>, ItemBlockTooltip<BlockDeorumMachine<T>>> block = BLOCKS.register(name,
-                () -> new BlockDeorumMachine<>(type),
-                (created, properties) -> new ItemBlockTooltip<>(created, true, properties
-                        .component(MekanismDataComponents.SIDE_CONFIG, family.isFluidMachine() ? FLUID_MACHINE : AttachedSideConfig.ELECTRIC_MACHINE)
-                        .component(MekanismDataComponents.EJECTOR, AttachedEjector.DEFAULT)));
-        ref.value = TILE_TYPES.mekBuilder(block, (pos, state) -> tileFactory.create(block, pos, state))
+        BlockRegistryObject<
+                        BlockDeorumMachine<TileEntityMekanism>,
+                        ItemBlockTooltip<BlockDeorumMachine<TileEntityMekanism>>>
+                block = BLOCKS.register(
+                        name,
+                        () -> new BlockDeorumMachine<>(type),
+                        (created, properties) -> new ItemBlockTooltip<>(
+                                created,
+                                true,
+                                properties
+                                        .component(
+                                                MekanismDataComponents.SIDE_CONFIG,
+                                                family.isFluidMachine()
+                                                        ? FLUID_MACHINE
+                                                        : AttachedSideConfig.ELECTRIC_MACHINE)
+                                        .component(MekanismDataComponents.EJECTOR, AttachedEjector.DEFAULT)));
+        ref.value = TILE_TYPES
+                .mekBuilder(block, (pos, state) -> tileFactory.create(block, pos, state))
                 .clientTicker(TileEntityMekanism::tickClient)
                 .serverTicker(TileEntityMekanism::tickServer)
                 .build();
@@ -194,15 +198,21 @@ public final class ModMachines {
      * MOD が無いときは何もしない (リフレクションのみで依存しない)。
      */
     private static void applyEmpoweredUpgrades(BlockType type) {
-        if (!ModList.get().isLoaded("mekanism_empowered")) {
+        if (!Mods.isLoaded("mekanism_empowered")) {
             return;
         }
         try {
             Class<?> api = Class.forName("dev.lapis256.mekanism_empowered.api.MekEmpUpgrade");
             Class<?> util = Class.forName("dev.lapis256.mekanism_empowered.core.common.util.AdditionalUpgradeUtil");
             List<Upgrade> upgrades = new ArrayList<>();
-            for (String getter : new String[]{"getEMPOWERED_SPEED", "getEMPOWERED_ENERGY", "getIO_CAPACITY",
-                    "getFAST_ITEM_INSERT", "getFAST_ITEM_EJECT", "getAUTO_INSERTER"}) {
+            for (String getter : new String[] {
+                "getEMPOWERED_SPEED",
+                "getEMPOWERED_ENERGY",
+                "getIO_CAPACITY",
+                "getFAST_ITEM_INSERT",
+                "getFAST_ITEM_EJECT",
+                "getAUTO_INSERTER"
+            }) {
                 try {
                     upgrades.add((Upgrade) api.getMethod(getter).invoke(null));
                 } catch (NoSuchMethodException ignored) {
@@ -247,7 +257,7 @@ public final class ModMachines {
      * 受け付けられるようにする。Empowered 側の登録が先に走っている場合はその集合に追加する。
      */
     private static void applyExtrasUpgrades(BlockType type) {
-        if (!ModList.get().isLoaded("mekanism_extras")) {
+        if (!Mods.isLoaded("mekanism_extras")) {
             return;
         }
         try {
@@ -257,7 +267,7 @@ public final class ModMachines {
             if (current != null) {
                 upgrades.addAll(current.supportedUpgrades());
             }
-            for (String fieldName : new String[]{"STACK", "CREATIVE"}) {
+            for (String fieldName : new String[] {"STACK", "CREATIVE"}) {
                 upgrades.add((Upgrade) api.getField(fieldName).get(null));
             }
             type.add(AttributeUpgradeSupport.create(upgrades.toArray(new Upgrade[0])));
@@ -276,7 +286,7 @@ public final class ModMachines {
      * {@code null}; the block is still registered, it just has no installer tier attribute.
      */
     private static FactoryTier resolveFactoryTier(MachineTier tier) {
-        if (tier.isAddonTier() && !isLoaded("evolvedmekanism")) {
+        if (tier.isAddonTier() && !Mods.isLoaded("evolvedmekanism")) {
             return null;
         }
         try {
@@ -286,21 +296,13 @@ public final class ModMachines {
         }
     }
 
-    private static boolean isLoaded(String modId) {
-        try {
-            return ModList.get().isLoaded(modId);
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
     /**
-     * @return every machine block, in registration order (hammer machine first).
+     * Registered block ids, in registration order (hammer machine first). Safe to call before the
+     * deferred registers are bound (i.e. during mod construction).
      */
-    /** 登録済みブロックの ID。DeferredRegister のバインド前 (Mod 構築中) でも使える。 */
-    public static List<net.minecraft.resources.ResourceLocation> getBlockIds() {
+    public static List<ResourceLocation> getBlockIds() {
         return BY_NAME.keySet().stream()
-                .map(name -> net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ExMekanismDeorum.MOD_ID, name))
+                .map(name -> ResourceLocation.fromNamespaceAndPath(ExMekanismDeorum.MOD_ID, name))
                 .toList();
     }
 
@@ -320,12 +322,12 @@ public final class ModMachines {
         T create(Holder<Block> block, BlockPos pos, BlockState state);
     }
 
-    private static final class TileTypeRef<T extends TileEntityMekanism> implements Supplier<TileEntityTypeRegistryObject<T>> {
+    private static final class TileTypeRef implements Supplier<TileEntityTypeRegistryObject<TileEntityMekanism>> {
 
-        private TileEntityTypeRegistryObject<T> value;
+        private TileEntityTypeRegistryObject<TileEntityMekanism> value;
 
         @Override
-        public TileEntityTypeRegistryObject<T> get() {
+        public TileEntityTypeRegistryObject<TileEntityMekanism> get() {
             return value;
         }
     }

@@ -6,16 +6,15 @@ import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumMachine;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.tile.component.TileComponentUpgrade;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.NeoForge;
@@ -41,8 +40,7 @@ public final class MekEnergisticsInstallerHandler {
     private static final ResourceLocation INSTALLER_ID =
             ResourceLocation.fromNamespaceAndPath("mekenergistics", "me_factory_installer");
 
-    private MekEnergisticsInstallerHandler() {
-    }
+    private MekEnergisticsInstallerHandler() {}
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(MekEnergisticsInstallerHandler::onRightClickBlock);

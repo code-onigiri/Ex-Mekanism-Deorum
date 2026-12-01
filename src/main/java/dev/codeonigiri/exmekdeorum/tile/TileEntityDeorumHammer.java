@@ -1,21 +1,22 @@
 package dev.codeonigiri.exmekdeorum.tile;
 
+import dev.codeonigiri.exmekdeorum.registry.ModItems;
 import java.util.Arrays;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.util.MekanismUtils;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,7 +58,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
      */
     public static final int AUTO_HAMMER_ENERGY_MULTIPLIER = 4;
     /** Constant injected into Mekanism's {@link Upgrade} enum by {@code UpgradeAutoHammerMixin}. */
-    private static final Upgrade AUTO_HAMMER = dev.codeonigiri.exmekdeorum.registry.ModItems.autoHammerUpgrade();
+    private static final Upgrade AUTO_HAMMER = ModItems.autoHammerUpgrade();
 
     private ItemStack[] laneInputs;
     private float[] laneProgress;
@@ -75,7 +76,11 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     protected void initInventory(InventorySlotHelper helper, IContentsListener listener) {
         super.initInventory(helper, listener);
         hammerSlot = helper.addSlot(BasicInventorySlot.at(
-                stack -> stack.is(EItemTags.HAMMERS) || stack.is(EItemTags.COMPRESSED_HAMMERS), listener, AUX_X, AUX_Y, 1));
+                stack -> stack.is(EItemTags.HAMMERS) || stack.is(EItemTags.COMPRESSED_HAMMERS),
+                listener,
+                AUX_X,
+                AUX_Y,
+                1));
     }
 
     @Override
@@ -91,7 +96,8 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         // installed right now: the player may insert the blocks before the hammer. A lane only starts
         // once a recipe matches the currently installed hammer.
         RecipeCaches caches = getRecipeCaches();
-        return caches.getHammerRecipe(stack.getItem()) != null || caches.getCompressedHammerRecipe(stack.getItem()) != null;
+        return caches.getHammerRecipe(stack.getItem()) != null
+                || caches.getCompressedHammerRecipe(stack.getItem()) != null;
     }
 
     @Override
@@ -150,24 +156,31 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                 continue;
             }
 
-            if (!hasEnergy(1)) {
-                break;
-            }
-            laneProgress[i] += increment;
-            useEnergy(1);
-            active = true;
-            if (laneProgress[i] < 1.0F) {
-                continue;
+            // Only a bar that is not full needs (and pays for) progress. A full bar means the
+            // previous operations stalled on a full output, so this tick must not drain energy
+            // until one of them can actually complete.
+            boolean barFull = laneProgress[i] >= 1.0F;
+            if (!barFull) {
+                if (!hasEnergy(1)) {
+                    break;
+                }
+                laneProgress[i] += increment;
+                useEnergy(1);
+                active = true;
+                if (laneProgress[i] < 1.0F) {
+                    continue;
+                }
             }
 
             // The bar is full: run as many operations this tick as the speed upgrades buy
             // (same conversion Mekanism uses for its factories). Stop early when energy,
             // input or output space runs out; a full output keeps the bar full for a retry
-            // next tick instead of voiding the results.
+            // next tick instead of voiding the results. The first operation was already paid
+            // for while the bar was filling, so only the extra batched ones cost energy here.
             int done = 0;
             boolean stalled = false;
             while (done < operationsPerTick) {
-                if (!hasEnergy(1)) {
+                if (done > 0 && !hasEnergy(1)) {
                     break;
                 }
                 if (!matchesInput(lane) || recipeFor(caches, lane.getItem(), hammer) == null) {
@@ -180,12 +193,16 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                     stalled = true;
                     break;
                 }
-                // The operation finished: consume the input item and pay for this operation.
-                useEnergy(1);
+                // The operation finished: consume the input item and pay for any batched
+                // operation beyond the prepaid one.
+                if (done > 0) {
+                    useEnergy(1);
+                }
                 getInputStack().shrink(1);
                 insertResult(result);
                 damageHammer(level);
                 done++;
+                active = true;
                 if (getInputStack().isEmpty()) {
                     break;
                 }
@@ -212,8 +229,13 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         LootContext context = RecipeUtil.emptyLootContext(level);
         int count = recipe.resultAmount.getInt(context);
         boolean compressedRecipe = recipe instanceof CompressedHammerRecipe;
-        if (count > 0 && !lane.is(compressedRecipe ? EItemTags.COMPRESSED_HAMMER_FORTUNE_BLACKLIST : EItemTags.HAMMER_FORTUNE_BLACKLIST)) {
-            count += HammerLootModifier.calculateFortuneBonus(level.registryAccess(), hammer, context.getRandom(), count == 0);
+        if (count > 0
+                && !lane.is(
+                        compressedRecipe
+                                ? EItemTags.COMPRESSED_HAMMER_FORTUNE_BLACKLIST
+                                : EItemTags.HAMMER_FORTUNE_BLACKLIST)) {
+            count += HammerLootModifier.calculateFortuneBonus(
+                    level.registryAccess(), hammer, context.getRandom(), count == 0);
         }
         if (compressedRecipe) {
             // 圧縮ハンマーは圧縮段階を保つ: 9 個ぶんの結果を 1 個の圧縮アイテムにまとめる。
@@ -222,7 +244,6 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
                 compressedResult.setCount(count / 9);
                 return compressedResult;
             }
-            return count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
         }
         return count > 0 ? recipe.result.copyWithCount(count) : ItemStack.EMPTY;
     }
@@ -313,8 +334,7 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     private void damageHammer(ServerLevel level) {
         ItemStack hammer = hammerSlot.getStack();
         if (!hammer.isEmpty() && hammer.isDamageableItem()) {
-            hammer.hurtAndBreak(1, level, null, item -> {
-            });
+            hammer.hurtAndBreak(1, level, null, item -> {});
         }
     }
 
@@ -333,7 +353,8 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
     }
 
     private static int enchantLevel(ItemStack stack, ResourceKey<Enchantment> enchantment, ServerLevel level) {
-        return stack.getEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment));
+        return stack.getEnchantmentLevel(
+                level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment));
     }
 
     @Override
@@ -357,7 +378,9 @@ public class TileEntityDeorumHammer extends TileEntityDeorumMachine {
         ListTag lanes = nbt.getList(LANES_KEY, Tag.TAG_COMPOUND);
         for (int i = 0; i < laneInputs.length && i < lanes.size(); i++) {
             CompoundTag lane = lanes.getCompound(i);
-            laneInputs[i] = lane.contains("input") ? ItemStack.parseOptional(provider, lane.getCompound("input")) : ItemStack.EMPTY;
+            laneInputs[i] = lane.contains("input")
+                    ? ItemStack.parseOptional(provider, lane.getCompound("input"))
+                    : ItemStack.EMPTY;
             laneProgress[i] = lane.getFloat("progress");
         }
     }

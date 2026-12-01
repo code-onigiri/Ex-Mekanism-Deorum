@@ -8,11 +8,9 @@ import mekanism.api.text.ILangEntry;
  */
 public final class DeorumLang {
 
-    public static final ILangEntry UPGRADE_AUTO_HAMMER =
-            new DeorumLangEntry("upgrade.exmekdeorum.auto_hammer");
+    public static final ILangEntry UPGRADE_AUTO_HAMMER = new DeorumLangEntry("upgrade.exmekdeorum.auto_hammer");
     public static final ILangEntry UPGRADE_AUTO_HAMMER_DESCRIPTION =
             new DeorumLangEntry("upgrade.exmekdeorum.auto_hammer.description");
 
-    private DeorumLang() {
-    }
+    private DeorumLang() {}
 }
