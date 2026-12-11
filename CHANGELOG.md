@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-12
+
+### Fixed
+
+- Machine drops now retain their Mekanism inventory, energy, fluid, upgrade and configuration data
+  when broken with a pickaxe or dismantled with a wrench.
+- Barrel input tanks now accept fluid from pipes while the machine has items queued for processing.
+
 ## [0.2.5] - 2026-12-02
 
 ### Changed

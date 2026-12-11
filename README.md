@@ -15,7 +15,7 @@ by data packs work as-is**.
 | --- | --- |
 | Minecraft / NeoForge | 1.21.1 / 21.1.265 or later |
 | Required dependencies | Ex Deorum 3.12 or later / Mekanism 10.7.19 or later |
-| This mod's version | 0.2.5 (textures and GUI are placeholder assets) |
+| This mod's version | 0.2.6 (textures and GUI are placeholder assets) |
 | Install on | Both client and server (no config) |
 | Block count | 25 base / up to 90 with all compatible mods installed (see below) |
 

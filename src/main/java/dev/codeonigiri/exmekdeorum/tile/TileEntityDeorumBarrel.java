@@ -84,11 +84,11 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        // Input tank: pipes may fill it while the barrel is idle; the machine drains it internally.
+        // Input tank: pipes may fill it while the barrel is processing; the machine drains it internally.
         inputTank = BasicFluidTank.create(
                 getTankCapacity(),
                 ConstantPredicates.alwaysTrueBi(),
-                (stack, automationType) -> automationType == AutomationType.INTERNAL || isIdle(),
+                ConstantPredicates.alwaysTrueBi(),
                 ConstantPredicates.alwaysTrue(),
                 listener);
         // Output tank: only the machine fills it (transformation result), pipes may drain it.
