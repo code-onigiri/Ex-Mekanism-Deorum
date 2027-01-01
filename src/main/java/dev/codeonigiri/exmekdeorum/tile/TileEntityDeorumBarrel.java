@@ -160,11 +160,11 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
                 continue;
             }
             if (tryCraft(caches, level, input)) {
-                input.shrink(1);
+                slot.shrinkStack(1, Action.EXECUTE);
                 didWork = true;
                 active = true;
+                break;
             }
-            break;
         }
 
         // 2. Collect rain water into the input tank.

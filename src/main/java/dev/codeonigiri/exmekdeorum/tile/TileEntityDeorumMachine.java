@@ -251,11 +251,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         boolean sendUpdatePacket = super.onUpdateServer();
         if (level instanceof ServerLevel serverLevel) {
             energySlot.fillContainerOrConvert();
-            boolean active = tickMachine(serverLevel);
-            setActive(active);
-            if (active) {
-                sendUpdatePacket = true;
-            }
+            setActive(tickMachine(serverLevel));
         }
         return sendUpdatePacket;
     }

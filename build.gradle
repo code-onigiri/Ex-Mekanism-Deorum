@@ -72,6 +72,10 @@ neoForge {
             server()
             gameDirectory = file('run')
             programArgument('--nogui')
+            if (project.hasProperty('smokeWorld')) {
+                programArgument('--world')
+                programArgument(project.property('smokeWorld').toString())
+            }
         }
         data {
             data()

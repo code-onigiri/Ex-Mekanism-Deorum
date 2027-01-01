@@ -15,7 +15,7 @@ by data packs work as-is**.
 | --- | --- |
 | Minecraft / NeoForge | 1.21.1 / 21.1.265 or later |
 | Required dependencies | Ex Deorum 3.12 or later / Mekanism 10.7.19 or later |
-| This mod's version | 0.2.6 (textures and GUI are placeholder assets) |
+| This mod's version | 0.2.7 (textures and GUI are placeholder assets) |
 | Install on | Both client and server (no config) |
 | Block count | 25 base / up to 90 with all compatible mods installed (see below) |
 
@@ -303,8 +303,6 @@ in the distributed jar).
   normal and compressed blocks with just a mesh.
 - The barrel's "burning up in hot fluid" behavior is not implemented (that
   destructive behavior does not suit a machine).
-- Fluid injection into the barrel from outside is only allowed while
-  compost is 0 and both item input slots are empty.
 
 ## Customization / development
 

@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.7] - 2027-01-01
+
+### Changed
+
+- Active machines no longer broadcast a block entity update every tick.
+
+### Fixed
+
+- Barrels now process the second input when the first cannot be processed.
+- Crucibles no longer consume items when the output fluid has incompatible components.
+
 ## [0.2.6] - 2026-12-12
 
 ### Fixed
