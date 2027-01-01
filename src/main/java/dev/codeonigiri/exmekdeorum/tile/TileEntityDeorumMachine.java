@@ -34,6 +34,7 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.EnumUtils;
@@ -86,7 +87,7 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
     protected List<IInventorySlot> inputSlots;
     protected List<IInventorySlot> outputSlots;
     /**
-     * Fluid tanks in GUI order: the barrel has an input tank first and an output tank second, the
+     * Fluid tanks in save order: the barrel stores base, output, then additive. The
      * crucibles have a single output tank. Assigned by subclasses while the tile is constructed.
      */
     // No initializer: subclasses assign this from getInitialFluidTanks(), which the super
@@ -119,21 +120,23 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         applyDefaultSideConfig();
     }
 
-    /**
-     * Registers the fluid transmission.
-     *
-     * <p>One tank (crucibles) can be both filled and drained; two tanks (barrel) are registered as
-     * an input/output pair so pipes fill the input tank and drain the output tank.</p>
-     */
     private void setupFluidConfig() {
         if (fluidTanks.isEmpty()) {
             return;
         }
+        ConfigInfo info;
         if (fluidTanks.size() == 1) {
-            configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), RelativeSide.RIGHT);
+            info = configComponent.setupIOConfig(TransmissionType.FLUID, fluidTanks.get(0), RelativeSide.RIGHT);
         } else {
-            configComponent.setupIOConfig(
-                    TransmissionType.FLUID, fluidTanks.get(0), fluidTanks.get(1), RelativeSide.RIGHT);
+            info = configComponent.getConfig(TransmissionType.FLUID);
+            BasicFluidTank base = fluidTanks.get(0);
+            BasicFluidTank output = fluidTanks.get(1);
+            BasicFluidTank additive = fluidTanks.get(2);
+            info.addSlotInfo(DataType.INPUT_1, new FluidSlotInfo(true, false, base));
+            info.addSlotInfo(DataType.INPUT_2, new FluidSlotInfo(true, false, additive));
+            info.addSlotInfo(DataType.INPUT, new FluidSlotInfo(true, false, base, additive));
+            info.addSlotInfo(DataType.OUTPUT, new FluidSlotInfo(false, true, output));
+            info.addSlotInfo(DataType.INPUT_OUTPUT, new FluidSlotInfo(true, true, base, additive, output));
         }
     }
 
@@ -463,11 +466,8 @@ public abstract class TileEntityDeorumMachine extends TileEntityConfigurableMach
         return List.copyOf(outputSlots);
     }
 
-    /** Input tanks for recipe automation: the barrel's fill tank, empty for everything else. */
     public List<IExtendedFluidTank> getAutomationFluidInputs() {
-        // The barrel is the only machine with a dedicated input tank (first of two); crucibles
-        // own a single output tank and hammer / sieve have no tanks at all.
-        return fluidTanks.size() > 1 ? List.of(fluidTanks.get(0)) : List.of();
+        return fluidTanks.size() == 3 ? List.of(fluidTanks.get(0), fluidTanks.get(2)) : List.of();
     }
 
     /** Output tanks: barrel drain tank, or the single crucible tank. */

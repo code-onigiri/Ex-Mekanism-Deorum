@@ -6,7 +6,6 @@ import dev.codeonigiri.exmekdeorum.machine.DeorumMachineFamily;
 import dev.codeonigiri.exmekdeorum.registry.DeorumMachineContainer;
 import dev.codeonigiri.exmekdeorum.tile.TileEntityDeorumMachine;
 import java.util.List;
-import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
@@ -75,7 +74,7 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
     public static final int PROGRESS_Y = 76;
     /** Progress bar is vertically centred in the machine area on barrel / crucible. */
     public static final int PROGRESS_CENTER_Y = 44;
-    /** Barrel input gauge (left of the progress bar, 8 px from the item column). */
+    /** Barrel additive gauge, immediately right of the base tank. */
     public static final int GAUGE_X = 64;
     /** Fluid gauge right of the progress bar (8 px): barrel output tank / crucible output. */
     public static final int GAUGE_RIGHT_X = 121;
@@ -128,16 +127,16 @@ public class GuiDeorumMachine extends GuiMekanismTile<TileEntityDeorumMachine, D
         if (tanks.size() == 1) {
             // Crucible: item input on the left, output fluid on the right, progress bar centred.
             addFluidGauge(tanks.getFirst(), GAUGE_RIGHT_X, GAUGE_Y, GAUGE_W, GAUGE_H);
-        } else if (tanks.size() >= 2) {
-            // Barrel: input tank left of the progress bar, output tank right of it.
-            addFluidGauge(tanks.get(0), GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H);
+        } else if (tanks.size() == 3) {
+            addFluidGauge(tanks.get(0), GAUGE_X - 20, GAUGE_Y, GAUGE_W, GAUGE_H);
+            addFluidGauge(tanks.get(2), GAUGE_X, GAUGE_Y, GAUGE_W, GAUGE_H);
             addFluidGauge(tanks.get(1), GAUGE_RIGHT_X, GAUGE_Y, GAUGE_W, GAUGE_H);
         }
     }
 
     private void addFluidGauge(BasicFluidTank tank, int x, int y, int width, int height) {
         addRenderableWidget(new GuiFluidGauge(
-                () -> tank, () -> List.<IExtendedFluidTank>of(tank), GaugeType.STANDARD, this, x, y, width, height));
+                () -> tank, () -> tile.getFluidTanks(null), GaugeType.STANDARD, this, x, y, width, height));
     }
 
     @Override
