@@ -125,7 +125,6 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
 
     @Override
     protected boolean tickMachine(ServerLevel level) {
-        int multiplier = meltMultiplier();
         ItemStack input = getInputStack();
         if (input.isEmpty()) {
             meltProgress = 0.0F;
@@ -157,16 +156,17 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
             progress = Math.min(1.0F, meltProgress);
             return false;
         }
+        int multiplier = meltMultiplier();
         if (!hasEnergy(multiplier)) {
             progress = Math.min(1.0F, meltProgress);
             return false;
         }
         useEnergy(multiplier);
 
-        meltProgress += (rate * multiplier * stackMultiplier()) / (result.getAmount() * 10.0F);
+        meltProgress += (float) rate * multiplier * stackMultiplier() / (result.getAmount() * 10.0F);
         if (meltProgress >= 1.0F) {
-            tank.insert(result.copy(), Action.EXECUTE, AutomationType.INTERNAL);
-            input.shrink(1);
+            tank.insert(result, Action.EXECUTE, AutomationType.INTERNAL);
+            inputSlots.get(0).shrinkStack(1, Action.EXECUTE);
             meltProgress = 0.0F;
             if (input.isEmpty()) {
                 meltingItem = ItemStack.EMPTY;
@@ -177,10 +177,7 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
     }
 
     private boolean canAccept(FluidStack result) {
-        if (!tank.isEmpty() && tank.getFluid().getFluid() != result.getFluid()) {
-            return false;
-        }
-        return tank.getFluidAmount() + result.getAmount() <= tank.getCapacity();
+        return result.getAmount() <= tank.getNeeded() && (tank.isEmpty() || tank.isFluidEqual(result));
     }
 
     @Override

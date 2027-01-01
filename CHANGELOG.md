@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.7] - 2027-01-01
+
+### Changed
+
+- Active machines no longer broadcast a block entity update every tick.
+
+### Fixed
+
+- Machine drops retain inventory, energy, fluids, upgrades and Mekanism configuration.
+- Barrels accept fluid from pipes while items are queued and process the second input when the first is blocked.
+- Crucibles no longer consume items when the output fluid has incompatible NBT.
+
 ## [0.2.5] - 2026-12-02
 
 ### Changed

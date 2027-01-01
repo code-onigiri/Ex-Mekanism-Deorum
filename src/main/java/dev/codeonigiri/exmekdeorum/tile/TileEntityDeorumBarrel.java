@@ -81,11 +81,11 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
 
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        // Input tank: pipes may fill it while the barrel is idle; the machine drains it internally.
+        // Pipes can supply fluid even when items are already queued.
         inputTank = BasicFluidTank.create(
                 getTankCapacity(),
                 ConstantPredicates.alwaysTrueBi(),
-                (stack, automationType) -> automationType == AutomationType.INTERNAL || isIdle(),
+                ConstantPredicates.alwaysTrueBi(),
                 ConstantPredicates.alwaysTrue(),
                 listener);
         // Output tank: only the machine fills it (transformation result), pipes may drain it.
@@ -156,11 +156,11 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
                 continue;
             }
             if (tryCraft(level, input)) {
-                input.shrink(1);
+                slot.shrinkStack(1, Action.EXECUTE);
                 didWork = true;
                 active = true;
+                break;
             }
-            break;
         }
 
         // 2. Collect rain water into the input tank.
