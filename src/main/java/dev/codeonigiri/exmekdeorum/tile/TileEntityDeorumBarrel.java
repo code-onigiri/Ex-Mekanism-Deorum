@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
@@ -39,9 +38,9 @@ import thedarkcolour.exdeorum.recipe.barrel.FluidTransformationRecipe;
  * Machine version of Ex Deorum's barrel.
  *
  * <p>GUI layout: two item input slots (composting / mixing item), one item output slot (dirt or
- * mixing result), one fluid input tank filled from outside or by rain, and one fluid output tank
+ * mixing result), base and additive input tanks, and one fluid output tank
  * for catalyst-based fluid transformation. The two input slots are interchangeable: each tick the
- * machine tries the first slot that has an item.</p>
+ * machine uses the first processable item.</p>
  *
  * <p>Recipes come from Ex Deorum's recipe caches: composting (item to dirt), item + fluid mixing,
  * in-world fluid mixing (fluid source above the barrel) and catalyst fluid transformation (full
@@ -54,19 +53,20 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
     private static final int BASE_COMPOST_CAPACITY = 1_000;
 
     // The item column (two inputs + energy) is vertically centred on the progress bar line.
-    private static final int INPUT_A_X = 40;
+    private static final int INPUT_A_X = 20;
     private static final int INPUT_A_Y = 22;
-    private static final int INPUT_B_X = 40;
+    private static final int INPUT_B_X = 20;
     private static final int INPUT_B_Y = 40;
     private static final int OUTPUT_X = 145;
     private static final int OUTPUT_Y = 22;
     /** Energy sits directly under the left-hand item column. */
-    private static final int ENERGY_X = 40;
+    private static final int ENERGY_X = 20;
 
     private static final int ENERGY_Y = 58;
 
     private BasicFluidTank inputTank;
     private BasicFluidTank outputTank;
+    private BasicFluidTank additiveTank;
 
     private int compost;
     private float compostProgress;
@@ -82,12 +82,8 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         // Pipes can supply fluid even when items are already queued.
-        inputTank = BasicFluidTank.create(
-                getTankCapacity(),
-                ConstantPredicates.alwaysTrueBi(),
-                ConstantPredicates.alwaysTrueBi(),
-                ConstantPredicates.alwaysTrue(),
-                listener);
+        inputTank = BasicFluidTank.input(getTankCapacity(), ConstantPredicates.alwaysTrue(), listener);
+        additiveTank = BasicFluidTank.input(getTankCapacity(), ConstantPredicates.alwaysTrue(), listener);
         // Output tank: only the machine fills it (transformation result), pipes may drain it.
         outputTank = BasicFluidTank.create(
                 getTankCapacity(),
@@ -95,10 +91,12 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
                 (stack, automationType) -> automationType == AutomationType.INTERNAL,
                 ConstantPredicates.alwaysTrue(),
                 listener);
-        setFluidTanks(List.of(inputTank, outputTank));
+        // Keep the original save indices: base 0, output 1. Append the additive at 2.
+        setFluidTanks(List.of(inputTank, outputTank, additiveTank));
         FluidTankHelper helper = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
         helper.addTank(inputTank);
         helper.addTank(outputTank);
+        helper.addTank(additiveTank);
         return helper.build();
     }
 
@@ -171,8 +169,8 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
             inputTank.insert(new FluidStack(Fluids.WATER, 1), Action.EXECUTE, AutomationType.INTERNAL);
         }
 
-        // 3. Mix with a fluid source directly above the barrel.
-        if (tryInWorldFluidMixing(level)) {
+        // 3. The second tank substitutes for a fluid source above the barrel.
+        if (tryFluidMixing(level)) {
             didWork = true;
             active = true;
         }
@@ -239,21 +237,27 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
         return false;
     }
 
-    private boolean tryInWorldFluidMixing(ServerLevel level) {
+    private boolean tryFluidMixing(ServerLevel level) {
         if (inputTank.isEmpty() || !isIdle()) {
             return false;
         }
-        BlockPos abovePos = worldPosition.above();
-        BlockState aboveState = level.getBlockState(abovePos);
-        FluidState aboveFluidState = aboveState.getFluidState();
-        Fluid aboveFluid = aboveFluidState.getType();
-        if (aboveFluid == Fluids.EMPTY) {
-            return false;
+        boolean fromTank = !additiveTank.isEmpty();
+        Fluid additive;
+        if (fromTank) {
+            if (additiveTank.getFluidAmount() < BASE_TANK_CAPACITY) {
+                return false;
+            }
+            additive = additiveTank.getFluid().getFluid();
+        } else {
+            additive = level.getFluidState(worldPosition.above()).getType();
+            if (additive == Fluids.EMPTY) {
+                return false;
+            }
+            if (additive instanceof FlowingFluid flowing) {
+                additive = flowing.getSource();
+            }
         }
-        if (aboveFluid instanceof FlowingFluid flowing) {
-            aboveFluid = flowing.getSource();
-        }
-        BarrelFluidMixingRecipe recipe = RecipeUtil.getFluidMixingRecipe(inputTank.getFluid(), aboveFluid);
+        BarrelFluidMixingRecipe recipe = RecipeUtil.getFluidMixingRecipe(inputTank.getFluid(), additive);
         if (recipe == null || inputTank.getFluidAmount() < recipe.baseFluidAmount) {
             return false;
         }
@@ -263,9 +267,15 @@ public class TileEntityDeorumBarrel extends TileEntityDeorumMachine {
             return false;
         }
         if (recipe.consumesAdditive) {
-            if (!(aboveState.getBlock() instanceof BucketPickup pickup)
-                    || pickup.pickupBlock(level, abovePos, aboveState).isEmpty()) {
-                return false;
+            if (fromTank) {
+                additiveTank.extract(BASE_TANK_CAPACITY, Action.EXECUTE, AutomationType.INTERNAL);
+            } else {
+                BlockPos abovePos = worldPosition.above();
+                BlockState aboveState = level.getBlockState(abovePos);
+                if (!(aboveState.getBlock() instanceof BucketPickup pickup)
+                        || pickup.pickupBlock(level, abovePos, aboveState).isEmpty()) {
+                    return false;
+                }
             }
         }
         inputTank.extract(recipe.baseFluidAmount, Action.EXECUTE, AutomationType.INTERNAL);

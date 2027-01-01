@@ -30,7 +30,7 @@ import thedarkcolour.exdeorum.recipe.crucible.CrucibleRecipe;
  * <p>One item at a time is melted: the input item stays in its slot, the progress bar fills up at
  * a speed that depends on the heat source (lava crucible) or the fixed rate of 4 (water crucible),
  * and when the bar is full the recipe's fluid is put into the tank and the item is consumed. The
- * lava crucible only uses {@code LavaCrucibleRecipe}s and needs a heat source below the machine;
+ * lava crucible only uses {@code LavaCrucibleRecipe}s and needs heat below unless it is a factory;
  * the water crucible only uses {@code WaterCrucibleRecipe}s.</p>
  *
  * <p>Factories do not run parallel item lanes here. Instead the tier multiplies the melting speed
@@ -151,8 +151,10 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
 
         // Ex Deorum converts `heat` mB per 10 ticks; a factory melts `multiplier` times faster.
         int rate = isLava() ? RecipeUtil.getHeatValue(level.getBlockState(worldPosition.below())) : WATER_MELTING_RATE;
+        if (isLava() && factory) {
+            rate = 1 + Math.max(0, rate);
+        }
         if (rate <= 0) {
-            // Lava crucible without a heat source below: nothing melts, but keep the item.
             progress = Math.min(1.0F, meltProgress);
             return false;
         }
@@ -163,7 +165,8 @@ public abstract class TileEntityDeorumCrucibleBase extends TileEntityDeorumMachi
         }
         useEnergy(multiplier);
 
-        meltProgress += (float) rate * multiplier * stackMultiplier() / (result.getAmount() * 10.0F);
+        int baseTicks = (int) Math.ceil(result.getAmount() * 10.0 / rate);
+        meltProgress += (float) multiplier * stackMultiplier() / ticksFor(baseTicks);
         if (meltProgress >= 1.0F) {
             tank.insert(result, Action.EXECUTE, AutomationType.INTERNAL);
             inputSlots.get(0).shrinkStack(1, Action.EXECUTE);

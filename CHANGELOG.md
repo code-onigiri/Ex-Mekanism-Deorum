@@ -6,8 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.2.7] - 2027-01-01
+## [0.2.8] - 2027-01-01
 
+- Speed upgrades now accelerate both crucible types and their factories.
+- Lava crucible factories work without a heat source and melt faster with one.
+- Barrels have separate base and additive inputs. A bucket in input 2 replaces the fluid above the barrel.
+- Placing a mined machine restores its inventory, including the sieve mesh.
+
+## [0.2.7] - 2027-01-01
 ### Changed
 
 - Active machines no longer broadcast a block entity update every tick.

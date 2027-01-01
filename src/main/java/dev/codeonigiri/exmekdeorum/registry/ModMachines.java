@@ -35,7 +35,7 @@ import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.block.attribute.Attributes;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.content.blocktype.BlockTypeTile;
-import mekanism.common.item.block.ItemBlockTooltip;
+import mekanism.common.item.block.machine.ItemBlockMachine;
 import mekanism.common.lib.math.Pos3D;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
@@ -168,14 +168,9 @@ public final class ModMachines {
             }
         }
 
-        BlockRegistryObject<
-                        BlockDeorumMachine<TileEntityMekanism>,
-                        ItemBlockTooltip<BlockDeorumMachine<TileEntityMekanism>>>
-                block = BLOCKS.registerDefaultProperties(
-                        name,
-                        () -> new BlockDeorumMachine<>(type),
-                        (created, properties) ->
-                                new ItemBlockTooltip<BlockDeorumMachine<TileEntityMekanism>>(created, properties));
+        // BlockMekanism restores mekData.Items only for IItemSustainedInventory items.
+        BlockRegistryObject<BlockDeorumMachine<TileEntityMekanism>, ItemBlockMachine> block =
+                BLOCKS.register(name, () -> new BlockDeorumMachine<>(type), ItemBlockMachine::new);
         ref.value = TILE_TYPES.register(
                 block,
                 (pos, state) -> tileFactory.create(block, pos, state),

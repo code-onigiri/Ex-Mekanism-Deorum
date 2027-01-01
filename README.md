@@ -15,7 +15,7 @@ by data packs work as-is**.
 | --- | --- |
 | Minecraft / Forge | 1.20.1 / 47.2.0 or later |
 | Required dependencies | Ex Deorum 1.53 or later / Mekanism 10.4.16 or later |
-| This mod's version | 0.2.7 (textures and GUI are placeholder assets) |
+| This mod's version | 0.2.8 (textures and GUI are placeholder assets) |
 | Install on | Both client and server (no config) |
 | Block count | 25 base / up to 90 with all compatible mods installed (see below) |
 
@@ -188,7 +188,7 @@ Ex Deorum's helper (`thedarkcolour.exdeorum.recipe.RecipeUtil`) directly.
 ### Barrel
 
 - 2 item input slots (either works for the same process), 1 item output slot,
-  and one fluid input tank and one fluid output tank of 1,000 mB × lane count
+  and two fluid input tanks and one fluid output tank of 1,000 mB × lane count
   each.
 - Supported processes: composting, item + fluid mixing, mixing with the fluid
   directly above (in-world mixing), fluid transformation via the 3×3 catalyst
@@ -198,8 +198,9 @@ Ex Deorum's helper (`thedarkcolour.exdeorum.recipe.RecipeUtil`) directly.
   switches to the dirt-making step, and dirt is output on completion.
 - **Item + fluid mixing** (e.g. water + snowball → ice): the finished product
   goes into the item output slot.
-- Fluid injected from outside goes into the input tank, and transformation
-  results go into the output tank; pipes can move fluids in and out.
+- Route the base fluid to Input 1 and the additive to Input 2. A full bucket of additive
+  replaces the fluid above the barrel. Only recipes that consume the additive use it up.
+  Leave Input 2 empty for in-world mixing. Transformations use Input 1 and the output tank.
   Transformation only progresses while the input tank is full, and on
   completion the input tank empties and the result fluid enters the output tank.
 
@@ -208,9 +209,9 @@ Ex Deorum's helper (`thedarkcolour.exdeorum.recipe.RecipeUtil`) directly.
 - **Lava crucible**: melts **one item at a time**. The item in the input slot
   stays there while processing, and when the progress bar fills from 0 to 1,
   the recipe's fluid (e.g. 250 mB from cobblestone) enters the tank and 1 item
-  is consumed. Speed is set by the heat value of the block directly below
-  (`crucible_heat_source`); without a heat source the bar does not advance and
-  no items or energy are consumed. The tank holds 4,000 mB × melt multiplier,
+  is consumed. The base machine requires heat underneath. Factories start at heat 1
+  and add the heat value of the block below. Speed upgrades work on both lava and
+  water crucibles, including factories. The tank holds 4,000 mB × melt multiplier,
   and nothing can be injected from outside (output only; extract with pipes).
 - **Water crucible**: for `exdeorum:water_crucible` recipes only. No heat source
   is needed; the base rate is fixed at 4 (4 mB per 10 ticks). In a factory the
